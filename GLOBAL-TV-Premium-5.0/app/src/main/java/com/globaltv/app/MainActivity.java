@@ -76,6 +76,9 @@ private String[] progressiveSearchTokens=new String[0];
     private ArrayList<MediaEntry> homeFeaturedCache=null;
 
     private final ArrayList<View> homeRailFocusCards = new ArrayList<>();
+    private volatile boolean homeWeatherFetchInFlight=false;
+    private volatile long homeWeatherLastFetchAt=0L;
+    private volatile String homeWeatherCachedText="Météo en chargement…";
     private final Set<String> countedWatchUrls = new HashSet<>();
 
     private ArrayList<MediaEntry> getHomeHistoryEntries(int limit){
@@ -409,7 +412,7 @@ private String[] progressiveSearchTokens=new String[0];
         sidebarScroll=new ScrollView(this);sidebarScroll.setFillViewport(true);sidebarScroll.setVerticalScrollBarEnabled(true);sidebarScroll.setScrollbarFadingEnabled(false);sidebarScroll.setSmoothScrollingEnabled(true);sidebarScroll.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);sidebarShell.addView(sidebarScroll,new LinearLayout.LayoutParams(-1,0,1f));
         sidebar=column();sidebar.setPadding(dp(18),dp(8),dp(12),dp(14));sidebar.setBackgroundColor(0xFF0B1113);sidebarScroll.addView(sidebar,new ScrollView.LayoutParams(-1,-2));
         addNavSectionLabel("DÉCOUVRIR");
-        addNav("⌂   Accueil","ACCUEIL");addNav("▣   TV en direct","TV EN DIRECT");addNav("⚽   Sports","SPORTS");addNav("▶   Films","FILMS");addNav("🎬   Cinéma","CINÉMA");addNav("▤   Séries","SÉRIES");addNav("🎭   Divertissement","DIVERTISSEMENT");addNav("▤   Actualités","INFOS");addNav("♫   Musique","MUSIQUE");addNav("🎥   Documentaire","DOCUMENTAIRE");addNav("📰   Magazine","MAGAZINE");addNav("🧒   Jeunesse","JEUNESSE");addNav("💃   Novelas","NOVELAS");addNav("✦   Animés","ANIMÉS");addNav("🎓   Éducation","ÉDUCATION");addNav("🔬   Scientifique","SCIENCE & TECHNOLOGIE");addNav("✝   Religion","RELIGION");addNav("♡   Mes favoris","FAVORIS");addNav("◷   Historique","HISTORIQUE");addNav("▦   Guide TV","GUIDE TV");
+        addNav("⌂   Accueil","ACCUEIL");addNav("▣   TV en direct","TV EN DIRECT");addNav("⚽   Sports","SPORTS");addNav("▶   Films","FILMS");addNav("🎬   Cinéma","CINÉMA");addNav("▤   Séries","SÉRIES");addNav("🎭   Divertissement","DIVERTISSEMENT");addNav("▤   Actualités","INFOS");addNav("♫   Musique","MUSIQUE");addNav("📻   Radio","RADIO");addNav("🎥   Documentaire","DOCUMENTAIRE");addNav("📰   Magazine","MAGAZINE");addNav("🧒   Jeunesse","JEUNESSE");addNav("💃   Novelas","NOVELAS");addNav("✦   Animés","ANIMÉS");addNav("🎓   Éducation","ÉDUCATION");addNav("🔬   Scientifique","SCIENCE & TECHNOLOGIE");addNav("✝   Religion","RELIGION");addNav("♡   Mes favoris","FAVORIS");addNav("◷   Historique","HISTORIQUE");addNav("▦   Guide TV","GUIDE TV");
         View spacer=new View(this);sidebar.addView(spacer,new LinearLayout.LayoutParams(1,dp(12)));
         sourceLabel=text("SOURCE : M3U",10,CYAN,true);sourceLabel.setVisibility(View.GONE);sidebar.addView(sourceLabel,new LinearLayout.LayoutParams(-1,dp(28)));
         addNavSectionLabel("CONFIGURATION");
@@ -755,7 +758,7 @@ private void requestProgressiveM3uSearch(String query,String[] tokens,int databa
         return "TV EN DIRECT".equals(value)||"FILMS".equals(value)||"SÉRIES".equals(value)||"ANIMÉS".equals(value)
             ||"SPORTS".equals(value)||"CINÉMA".equals(value)||"DIVERTISSEMENT".equals(value)||"JEUNESSE".equals(value)
             ||"MAGAZINE".equals(value)||"DOCUMENTAIRE".equals(value)||"INFOS".equals(value)||"MUSIQUE".equals(value)||"ÉDUCATION".equals(value)||"RELIGION".equals(value)
-            ||"SCIENCE & TECHNOLOGIE".equals(value)||"NOVELAS".equals(value);
+            ||"SCIENCE & TECHNOLOGIE".equals(value)||"NOVELAS".equals(value)||"RADIO".equals(value);
     }
     private String progressiveCategoryCursorKey(String address,String targetSection){return "progressive_category_cursor_"+key(address+"|"+targetSection);}
     private String progressiveCategoryVersionKey(String address,String targetSection){return "progressive_category_version_"+key(address+"|"+targetSection);}
@@ -1159,9 +1162,10 @@ private void loadAllPlaylists(boolean force){
     private boolean matchSection(MediaEntry c){return matchSection(c,section);}
     private boolean matchSection(MediaEntry c,String targetSection){
         if(c==null||c.url==null||c.url.isEmpty())return false;
-        if(targetSection.equals("MUSIQUE"))return isMusicEntry(c);
+        if(targetSection.equals("RADIO"))return isRadioEntry(c);
+        if(targetSection.equals("MUSIQUE"))return isMusicEntry(c)&&!isRadioEntry(c);
         if(targetSection.equals("INFOS"))return isNewsEntry(c);
-        String g=c.group==null?"":c.group.toLowerCase(Locale.ROOT),n=c.name==null?"":c.name.toLowerCase(Locale.ROOT);if(targetSection.equals("FAVORIS")){if(!favorites.contains(c.url))return false;if(activeFilter!=null&&!activeFilter.equals("Tout")){Set<String> group=favoriteGroups.get(activeFilter);return group!=null&&group.contains(c.url);}return true;}if(targetSection.equals("HISTORIQUE"))return hasHistory(c);if(targetSection.equals("GUIDE TV"))return (c.type.equals("live")||c.type.equals("m3u"))&&!c.tvgId.isEmpty();String type=c.type==null?"":c.type;if(targetSection.equals("TV EN DIRECT"))return type.equals("live")||type.equals("m3u");if(targetSection.equals("FILMS"))return type.equals("movie")||g.contains("movie")||g.contains("film")||g.contains("vod");if(targetSection.equals("SÉRIES"))return type.equals("series")||g.contains("series");String categoryText=g+" "+n+" "+(c.tvgId==null?"":c.tvgId)+" "+(c.genre==null?"":c.genre)+" "+(c.plot==null?"":c.plot)+" "+(c.seriesTitle==null?"":c.seriesTitle);
+        String g=c.group==null?"":c.group.toLowerCase(Locale.ROOT),n=c.name==null?"":c.name.toLowerCase(Locale.ROOT);if(targetSection.equals("FAVORIS")){if(!favorites.contains(c.url))return false;if(activeFilter!=null&&!activeFilter.equals("Tout")){Set<String> group=favoriteGroups.get(activeFilter);return group!=null&&group.contains(c.url);}return true;}if(targetSection.equals("HISTORIQUE"))return hasHistory(c);if(targetSection.equals("GUIDE TV"))return (c.type.equals("live")||c.type.equals("m3u"))&&!c.tvgId.isEmpty()&&!isRadioEntry(c);String type=c.type==null?"":c.type;if(targetSection.equals("TV EN DIRECT"))return (type.equals("live")||type.equals("m3u"))&&!isRadioEntry(c);if(targetSection.equals("FILMS"))return type.equals("movie")||g.contains("movie")||g.contains("film")||g.contains("vod");if(targetSection.equals("SÉRIES"))return type.equals("series")||g.contains("series");String categoryText=g+" "+n+" "+(c.tvgId==null?"":c.tvgId)+" "+(c.genre==null?"":c.genre)+" "+(c.plot==null?"":c.plot)+" "+(c.seriesTitle==null?"":c.seriesTitle);
         if(targetSection.equals("ANIMÉS"))return matchesAny(categoryText,"anime","animé","animes","animés","anime tv","anime series","anime movies","animation","animations","animated series","animated movies","cartoon","cartoons","manga","mangas","toon","toons","otaku","shonen","shounen","shojo","shoujo","seinen","isekai","animax","crunchyroll","japanese animation","japanimation","anime japan","dessin animé","dessins animés","dessin anime","animation japonaise","kids animation","children animation");
         if(targetSection.equals("SPORTS"))return matchesAny(categoryText,"sport","football","soccer","basket","tennis","rugby","cricket","formula 1","f1","motogp","volley","boxing","wrestling");
         if(targetSection.equals("CINÉMA"))return c.type.equals("movie")||matchesAny(categoryText,"cinema","cinéma","movie","film","vod");
@@ -1354,35 +1358,91 @@ private boolean matchesAny(String value,String... terms){
         LinearLayout meter=row();meter.setGravity(Gravity.CENTER);panel.addView(meter,new LinearLayout.LayoutParams(-1,dp(48)));
         ArrayList<View> bars=new ArrayList<>();
         for(int i=0;i<5;i++){
-            View bar=new View(this);
-            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(dp(7),dp(9+i*5));
-            params.leftMargin=dp(3);params.rightMargin=dp(3);
-            params.gravity=Gravity.CENTER_VERTICAL;
-            meter.addView(bar,params);bars.add(bar);
+            View bar=new View(this);LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(dp(7),dp(9+i*5));
+            params.leftMargin=dp(3);params.rightMargin=dp(3);params.gravity=Gravity.CENTER_VERTICAL;meter.addView(bar,params);bars.add(bar);
         }
-        TextView label=text("MESURE DU RÉSEAU…",8,0xFF9AA4AE,true);
-        label.setGravity(Gravity.CENTER);label.setLetterSpacing(0.04f);
-        LinearLayout.LayoutParams labelParams=new LinearLayout.LayoutParams(-1,dp(22));panel.addView(label,labelParams);
-        Runnable refresh= new Runnable(){
-            @Override public void run(){
-                if(!panel.isAttachedToWindow())return;
-                boolean connected=isNetworkConnected();
-                int percent=getWifiSignalPercent();
-                int filled=percent>=0?Math.max(1,Math.min(5,(percent+19)/20)):0;
-                int color=percent>=0?networkQualityColor(percent,accent):connected?0xFF8794A5:0xFF65717D;
-                for(int i=0;i<bars.size();i++)bars.get(i).setBackground(bg(i<filled?color:0xFF344052,4));
-                if(!connected)label.setText("HORS LIGNE");
-                else if(percent>=0)label.setText("WI-FI • "+networkQualityLabel(percent)+" • "+percent+"%");
-                else label.setText("CONNECTÉ • SIGNAL NON MESURÉ");
-                label.setTextColor(percent>=0?color:connected?0xFFB7C3D4:0xFF9AA4AE);
-                mainHandler.postDelayed(this,10000L);
-            }
-        };
+        LinearLayout statusRow=row();statusRow.setGravity(Gravity.CENTER);panel.addView(statusRow,new LinearLayout.LayoutParams(-1,dp(22)));
+        TextView pulse=text("●",9,0xFF54D889,true);statusRow.addView(pulse,new LinearLayout.LayoutParams(dp(13),-1));
+        TextView label=text("MESURE DU RÉSEAU…",8,0xFF9AA4AE,true);label.setGravity(Gravity.CENTER);label.setLetterSpacing(0.02f);
+        statusRow.addView(label,new LinearLayout.LayoutParams(-2,-1));
+        ValueAnimator pulseAnimator=ValueAnimator.ofFloat(0.35f,1f);pulseAnimator.setDuration(850L);pulseAnimator.setRepeatMode(ValueAnimator.REVERSE);pulseAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        pulseAnimator.addUpdateListener(a->pulse.setAlpha((Float)a.getAnimatedValue()));
+        Runnable refresh=new Runnable(){@Override public void run(){
+            if(!panel.isAttachedToWindow())return;
+            boolean connected=isNetworkConnected();int percent=getWifiSignalPercent();
+            int filled=percent>=0?Math.max(1,Math.min(5,(percent+19)/20)):0;
+            int color=percent>=0?networkQualityColor(percent,accent):connected?0xFF8794A5:0xFF65717D;
+            for(int i=0;i<bars.size();i++)bars.get(i).setBackground(bg(i<filled?color:0xFF344052,4));
+            if(!connected){label.setText("HORS LIGNE");pulse.setTextColor(0xFFFF5555);pulseAnimator.cancel();pulse.setAlpha(1f);}
+            else{if(percent>=0)label.setText(networkQualityLabel(percent)+" • "+percent+"%");else label.setText("CONNECTÉ");pulse.setTextColor(0xFF54D889);if(!pulseAnimator.isStarted())pulseAnimator.start();}
+            label.setTextColor(percent>=0?color:connected?0xFFB7C3D4:0xFF9AA4AE);
+            mainHandler.postDelayed(this,10000L);
+        }};
         panel.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
             public void onViewAttachedToWindow(View view){mainHandler.removeCallbacks(refresh);refresh.run();}
-            public void onViewDetachedFromWindow(View view){mainHandler.removeCallbacks(refresh);}
+            public void onViewDetachedFromWindow(View view){mainHandler.removeCallbacks(refresh);pulseAnimator.cancel();}
         });
         if(panel.isAttachedToWindow())refresh.run();
+    }
+    private String weatherCodeLabel(int code){
+        if(code==0)return "Ciel dégagé";
+        if(code<=3)return "Peu nuageux";
+        if(code==45||code==48)return "Brouillard";
+        if(code>=51&&code<=57)return "Bruine";
+        if(code>=61&&code<=67)return "Pluie";
+        if(code>=71&&code<=77)return "Neige";
+        if(code>=80&&code<=82)return "Averses";
+        if(code>=85&&code<=86)return "Neige";
+        if(code>=95)return "Orage";
+        return "Conditions variables";
+    }
+    private void refreshHomeWeather(TextView weather){
+        long now=System.currentTimeMillis();
+        if(homeWeatherFetchInFlight||now-homeWeatherLastFetchAt<30L*60L*1000L)return;
+        homeWeatherFetchInFlight=true;homeWeatherLastFetchAt=now;
+        executeIo(()->{
+            HttpURLConnection geo=null,forecast=null;
+            String result="Météo indisponible";
+            try{
+                geo=(HttpURLConnection)new URL("https://ipwho.is/").openConnection();
+                geo.setConnectTimeout(4500);geo.setReadTimeout(4500);geo.setRequestProperty("Accept","application/json");
+                JSONObject location=new JSONObject(new String(geo.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
+                if(!location.optBoolean("success",false))throw new IOException("IP geolocation unavailable");
+                double lat=location.optDouble("latitude",Double.NaN),lon=location.optDouble("longitude",Double.NaN);
+                if(Double.isNaN(lat)||Double.isNaN(lon))throw new IOException("Missing coordinates");
+                String city=location.optString("city","").trim();
+                String query="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code&timezone=auto";
+                forecast=(HttpURLConnection)new URL(query).openConnection();
+                forecast.setConnectTimeout(4500);forecast.setReadTimeout(4500);forecast.setRequestProperty("Accept","application/json");
+                JSONObject root=new JSONObject(new String(forecast.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
+                JSONObject current=root.optJSONObject("current");
+                if(current==null)throw new IOException("No current weather");
+                int temp=(int)Math.round(current.optDouble("temperature_2m",Double.NaN));
+                int code=current.optInt("weather_code",-1);
+                result=(city.isEmpty()?"Météo":city)+" • "+temp+"°C • "+weatherCodeLabel(code);
+            }catch(Exception error){android.util.Log.w("MTv-Weather","Weather refresh unavailable",error);}
+            finally{if(geo!=null)geo.disconnect();if(forecast!=null)forecast.disconnect();homeWeatherFetchInFlight=false;}
+            homeWeatherCachedText=result;
+            postUi(()->{if(weather!=null&&weather.isAttachedToWindow())weather.setText(homeWeatherCachedText);});
+        });
+    }
+    private void addHomeDateWeather(){
+        LinearLayout strip=row();strip.setGravity(Gravity.CENTER_VERTICAL);strip.setPadding(dp(13),dp(5),dp(13),dp(5));strip.setBackground(bg(PANEL,11));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,dp(48));params.bottomMargin=dp(9);list.addView(strip,params);
+        TextView date=text("",11,Color.WHITE,true);strip.addView(date,new LinearLayout.LayoutParams(0,-1,1f));
+        TextView weather=text(homeWeatherCachedText,10,0xFFFFC66A,true);weather.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);weather.setMaxLines(1);weather.setSingleLine(true);strip.addView(weather,new LinearLayout.LayoutParams(-2,-1));
+        Runnable clock=()->{if(!date.isAttachedToWindow())return;date.setText(new SimpleDateFormat("EEEE d MMMM • HH:mm",Locale.getDefault()).format(new Date()));mainHandler.postDelayed(()->{if(date.isAttachedToWindow())clockTick(date);},60000L);};
+        clockTick(date);
+        strip.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            public void onViewAttachedToWindow(View view){clockTick(date);refreshHomeWeather(weather);}
+            public void onViewDetachedFromWindow(View view){ }
+        });
+        refreshHomeWeather(weather);
+    }
+    private void clockTick(TextView date){
+        if(date==null||!date.isAttachedToWindow())return;
+        date.setText(new SimpleDateFormat("EEEE d MMMM • HH:mm",Locale.getDefault()).format(new Date()));
+        mainHandler.postDelayed(()->clockTick(date),60000L);
     }
     private void renderHome(){
         showLinearCatalog();list.removeAllViews();homeRailFocusCards.clear();
@@ -1393,7 +1453,9 @@ private boolean matchesAny(String value,String... terms){
         TextView exploreHint=text("Accédez rapidement à vos univers préférés.",10,0xFFB7C8C4,false);exploreHint.setMaxLines(1);copy.addView(exploreHint,new LinearLayout.LayoutParams(-1,dp(22)));
         TextView explore=text("⌕  EXPLORER LES CHAÎNES",10,0xFF080B0C,true);explore.setId(View.generateViewId());explore.setGravity(Gravity.CENTER);explore.setBackground(bg(0xFFF2C230,9));explore.setFocusable(true);explore.setClickable(true);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(dp(196),dp(36));ep.topMargin=dp(5);copy.addView(explore,ep);explore.setOnFocusChangeListener((v,f)->stylePlayerButton((TextView)v,f));explore.setOnClickListener(v->navigateTo("TV EN DIRECT"));
         LinearLayout visual=column();visual.setGravity(Gravity.CENTER);hero.addView(visual,new LinearLayout.LayoutParams(dp(96),-1));
-        addSignalMeter(visual,0xFF78D45B);if(search!=null)search.setNextFocusDownId(explore.getId());
+        addSignalMeter(visual,0xFF78D45B);
+        addHomeDateWeather();
+        if(search!=null)search.setNextFocusDownId(explore.getId());
         TextView quickHeading=text("✨",18,0xFFF2C230,true);quickHeading.setId(View.generateViewId());quickHeading.setFocusable(false);quickHeading.setLetterSpacing(0.12f);list.addView(quickHeading,new LinearLayout.LayoutParams(-1,dp(34)));
         LinearLayout firstRow=row();list.addView(firstRow,new LinearLayout.LayoutParams(-1,dp(108)));
         LinearLayout secondRow=row();LinearLayout.LayoutParams secondParams=new LinearLayout.LayoutParams(-1,dp(108));secondParams.topMargin=dp(8);list.addView(secondRow,secondParams);
@@ -1672,26 +1734,27 @@ private boolean matchesAny(String value,String... terms){
             HashSet<String> seenEntries=new HashSet<>();
             ArrayList<MediaEntry> visible;
             if(universalSearch){
-                ArrayList<MediaEntry> frenchMatches=new ArrayList<>();
-                ArrayList<MediaEntry> otherMatches=new ArrayList<>();
+                ArrayList<MediaEntry> frenchPlayable=new ArrayList<>();
+                ArrayList<MediaEntry> frenchUnverified=new ArrayList<>();
+                ArrayList<MediaEntry> otherPlayable=new ArrayList<>();
+                ArrayList<MediaEntry> otherUnverified=new ArrayList<>();
                 int scanned=0;
                 for(MediaEntry entry:sourceSnapshot){
                     if((++scanned&127)==0&&(request!=catalogRequestId||destroyed))return;
                     if(entry==null||entry.url==null||entry.url.isEmpty())continue;
                     if(PROFILE_CHILD.equals(profileSnapshot)&&isAdultEntry(entry))continue;
                     if(!seenEntries.add(catalogSearchIdentity(entry)))continue;
-                    if(matchesUniversalSearch(entry,query)){if(isFrenchLanguageEntry(entry))frenchMatches.add(entry);else otherMatches.add(entry);}
+                    if(matchesUniversalSearch(entry,query)){boolean french=isFrenchLanguageEntry(entry),knownPlayable=recentSnapshot.contains(entry.url);if(french){if(knownPlayable)frenchPlayable.add(entry);else frenchUnverified.add(entry);}else{if(knownPlayable)otherPlayable.add(entry);else otherUnverified.add(entry);}}
                 }
                 for(MediaEntry entry:databaseSnapshot){
                     if((++scanned&127)==0&&(request!=catalogRequestId||destroyed))return;
                     if(entry==null||entry.url==null||entry.url.isEmpty())continue;
                     if(PROFILE_CHILD.equals(profileSnapshot)&&isAdultEntry(entry))continue;
                     if(!seenEntries.add(catalogSearchIdentity(entry)))continue;
-                    if(matchesUniversalSearch(entry,query)){if(isFrenchLanguageEntry(entry))frenchMatches.add(entry);else otherMatches.add(entry);}
+                    if(matchesUniversalSearch(entry,query)){boolean french=isFrenchLanguageEntry(entry),knownPlayable=recentSnapshot.contains(entry.url);if(french){if(knownPlayable)frenchPlayable.add(entry);else frenchUnverified.add(entry);}else{if(knownPlayable)otherPlayable.add(entry);else otherUnverified.add(entry);}}
                 }
-                visible=new ArrayList<>(frenchMatches.size()+otherMatches.size());
-                visible.addAll(frenchMatches);
-                visible.addAll(otherMatches);
+                visible=new ArrayList<>(frenchPlayable.size()+frenchUnverified.size()+otherPlayable.size()+otherUnverified.size());
+                visible.addAll(frenchPlayable);visible.addAll(frenchUnverified);visible.addAll(otherPlayable);visible.addAll(otherUnverified);
             }else{
                 ArrayList<MediaEntry> frenchRecent=new ArrayList<>();
                 ArrayList<MediaEntry> frenchOther=new ArrayList<>();
@@ -1809,7 +1872,8 @@ private boolean matchesAny(String value,String... terms){
         String v=((e.name==null?"":e.name)+" "+(e.group==null?"":e.group)).toLowerCase(Locale.ROOT);
         return v.contains("anime")||v.contains("animation")||v.contains("cartoon");
     }
-    private boolean isMusicEntry(MediaEntry e){String v=((e.name==null?"":e.name)+" "+(e.group==null?"":e.group)).toLowerCase(Locale.ROOT);String[] keys={"music","musique","radio","mtv","trace","mezzo","mcm","vevo","concert","hits","clip"};for(String k:keys)if(v.contains(k))return true;return false;}
+    private boolean isRadioEntry(MediaEntry e){if(e==null)return false;String v=((e.name==null?"":e.name)+" "+(e.group==null?"":e.group)+" "+(e.tvgId==null?"":e.tvgId)+" "+(e.genre==null?"":e.genre)).toLowerCase(Locale.ROOT);String u=e.url==null?"":e.url.toLowerCase(Locale.ROOT);if(matchesAny(v,"radio","radios","webradio","web radio","radio station","radio fm","radio am","audio only"))return true;return u.matches(".*\\.(mp3|aac|ogg|opus|m4a|flac|wav)(\\?.*)?$");}
+    private boolean isMusicEntry(MediaEntry e){if(e==null||isRadioEntry(e))return false;String v=((e.name==null?"":e.name)+" "+(e.group==null?"":e.group)).toLowerCase(Locale.ROOT);String[] keys={"music","musique","mtv","trace","mezzo","mcm","vevo","concert","hits","clip"};for(String k:keys)if(v.contains(k))return true;return false;}
     private boolean isNewsEntry(MediaEntry e){String v=((e.name==null?"":e.name)+" "+(e.group==null?"":e.group)).toLowerCase(Locale.ROOT);String[] keys={"news","info","information","actualité","actualite","journal","france 24","bfm","cnews","lci","euronews","al jazeera","bbc","cnn"};for(String k:keys)if(v.contains(k))return true;return false;}
     // Diagnostic reseau sans journaliser l'URL complete (les URLs Xtream peuvent contenir des identifiants).
     private String safeHost(String address){try{String host=Uri.parse(address).getHost();return host==null?"unknown":host;}catch(Exception ignored){return "unknown";}}
