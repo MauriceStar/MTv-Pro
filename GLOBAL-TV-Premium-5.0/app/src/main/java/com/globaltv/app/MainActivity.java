@@ -1297,7 +1297,7 @@ private boolean matchesAny(String value,String... terms){
     }
     private String homeCategoriesKey(){return PROFILE_CHILD.equals(activeProfile)?"home_categories_child":"home_categories_adult";}
     private String[][] homeQuickCategories(){
-        return new String[][]{{"▶","TV EN DIRECT","TV EN DIRECT","0xFF176B91"},{"⚽","SPORTS","SPORTS","0xFF187B65"},{"🎬","CINÉMA","CINÉMA","0xFF813B8E"},{"🎭","DIVERTISSEMENT","DIVERTISSEMENT","0xFFB64E4E"},{"🎥","FILMS","FILMS","0xFF3456A1"},{"▤","SÉRIES","SÉRIES","0xFF9A5A24"},{"♫","MUSIQUE","MUSIQUE","0xFF5A4BA5"},{"🧒","JEUNESSE","JEUNESSE","0xFFB35C87"},{"▧","DOCUMENTAIRE","DOCUMENTAIRE","0xFF397A82"},{"▦","GUIDE TV","GUIDE TV","0xFF586A32"}};
+        return new String[][]{{"▶","TV EN DIRECT","TV EN DIRECT","0xFF176B91"},{"📻","RADIO","RADIO","0xFF397C8C"},{"⚽","SPORTS","SPORTS","0xFF187B65"},{"♫","MUSIQUE","MUSIQUE","0xFF5A4BA5"},{"🎬","CINÉMA","CINÉMA","0xFF813B8E"},{"🎭","DIVERTISSEMENT","DIVERTISSEMENT","0xFFB64E4E"},{"🎥","FILMS","FILMS","0xFF3456A1"},{"▤","SÉRIES","SÉRIES","0xFF9A5A24"},{"🧒","JEUNESSE","JEUNESSE","0xFFB35C87"},{"▧","DOCUMENTAIRE","DOCUMENTAIRE","0xFF397A82"},{"▦","GUIDE TV","GUIDE TV","0xFF586A32"}};
     }
     private Set<String> getHomeCategories(){
         Set<String> defaults=new LinkedHashSet<>();
