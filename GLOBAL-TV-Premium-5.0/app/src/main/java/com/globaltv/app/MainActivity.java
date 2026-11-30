@@ -85,7 +85,9 @@ private String[] progressiveSearchTokens=new String[0];
         ArrayList<MediaEntry> result=new ArrayList<>();
         if(all==null||prefs==null)return result;
         Map<String,?> saved=prefs.getAll();
+        int scanned=0;
         for(MediaEntry entry:all){
+            if(++scanned>2500)break;
             if(entry==null||entry.url==null||entry.url.isEmpty())continue;
             if(!saved.containsKey("history_"+key(entry.url)))continue;
             if(PROFILE_CHILD.equals(activeProfile)&&isAdultEntry(entry))continue;
@@ -104,7 +106,9 @@ private String[] progressiveSearchTokens=new String[0];
     private ArrayList<MediaEntry> getHomeFavoriteEntries(int limit){
         ArrayList<MediaEntry> result=new ArrayList<>();
         if(all==null||favorites.isEmpty())return result;
+        int scanned=0;
         for(MediaEntry entry:all){
+            if(++scanned>2500)break;
             if(entry==null||entry.url==null||!favorites.contains(entry.url))continue;
             if(PROFILE_CHILD.equals(activeProfile)&&isAdultEntry(entry))continue;
             result.add(entry);
@@ -412,7 +416,7 @@ private String[] progressiveSearchTokens=new String[0];
         sidebarScroll=new ScrollView(this);sidebarScroll.setFillViewport(true);sidebarScroll.setVerticalScrollBarEnabled(true);sidebarScroll.setScrollbarFadingEnabled(false);sidebarScroll.setSmoothScrollingEnabled(true);sidebarScroll.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);sidebarShell.addView(sidebarScroll,new LinearLayout.LayoutParams(-1,0,1f));
         sidebar=column();sidebar.setPadding(dp(18),dp(8),dp(12),dp(14));sidebar.setBackgroundColor(0xFF0B1113);sidebarScroll.addView(sidebar,new ScrollView.LayoutParams(-1,-2));
         addNavSectionLabel("DÉCOUVRIR");
-        addNav("⌂   Accueil","ACCUEIL");addNav("▣   TV en direct","TV EN DIRECT");addNav("⚽   Sports","SPORTS");addNav("▶   Films","FILMS");addNav("🎬   Cinéma","CINÉMA");addNav("▤   Séries","SÉRIES");addNav("🎭   Divertissement","DIVERTISSEMENT");addNav("▤   Actualités","INFOS");addNav("♫   Musique","MUSIQUE");addNav("📻   Radio","RADIO");addNav("🎥   Documentaire","DOCUMENTAIRE");addNav("📰   Magazine","MAGAZINE");addNav("🧒   Jeunesse","JEUNESSE");addNav("💃   Novelas","NOVELAS");addNav("✦   Animés","ANIMÉS");addNav("🎓   Éducation","ÉDUCATION");addNav("🔬   Scientifique","SCIENCE & TECHNOLOGIE");addNav("✝   Religion","RELIGION");addNav("♡   Mes favoris","FAVORIS");addNav("◷   Historique","HISTORIQUE");addNav("▦   Guide TV","GUIDE TV");
+        addNav("⌂   Accueil","ACCUEIL");addNav("▣   TV en direct","TV EN DIRECT");addNav("📻   Radio","RADIO");addNav("⚽   Sports","SPORTS");addNav("♫   Musique","MUSIQUE");addNav("▶   Films","FILMS");addNav("🎬   Cinéma","CINÉMA");addNav("▤   Séries","SÉRIES");addNav("🎭   Divertissement","DIVERTISSEMENT");addNav("▤   Actualités","INFOS");addNav("🎥   Documentaire","DOCUMENTAIRE");addNav("📰   Magazine","MAGAZINE");addNav("🧒   Jeunesse","JEUNESSE");addNav("💃   Novelas","NOVELAS");addNav("✦   Animés","ANIMÉS");addNav("🎓   Éducation","ÉDUCATION");addNav("🔬   Scientifique","SCIENCE & TECHNOLOGIE");addNav("✝   Religion","RELIGION");addNav("♡   Mes favoris","FAVORIS");addNav("◷   Historique","HISTORIQUE");addNav("▦   Guide TV","GUIDE TV");
         View spacer=new View(this);sidebar.addView(spacer,new LinearLayout.LayoutParams(1,dp(12)));
         sourceLabel=text("SOURCE : M3U",10,CYAN,true);sourceLabel.setVisibility(View.GONE);sidebar.addView(sourceLabel,new LinearLayout.LayoutParams(-1,dp(28)));
         addNavSectionLabel("CONFIGURATION");
@@ -524,6 +528,7 @@ private String[] progressiveSearchTokens=new String[0];
  if(isProtectedSection(target)&&!pinHash.isEmpty()&&!target.equals(parentalAuthorizedTarget)){requestParentalAccess(target);return;}
  if(target.equals(parentalAuthorizedTarget))parentalAuthorizedTarget="";
  if(playerFullscreen)togglePlayerExpanded();
+ if("ACCUEIL".equals(target)&&player!=null){savePlaybackPosition();releasePlayer();resumePlaybackOnStart=false;}
  section=target;refreshAllNavStyles();activeFilter="Tout";maxRenderItems=120;
  if(pendingSearch!=null){mainHandler.removeCallbacks(pendingSearch);pendingSearch=null;}
  search.setText("");search.setHint("⌕  Rechercher…");updateChips();TextView targetNav=navViews.get(target);if(targetNav!=null)search.setNextFocusLeftId(targetNav.getId());
@@ -1384,17 +1389,17 @@ private boolean matchesAny(String value,String... terms){
         });
         if(panel.isAttachedToWindow())refresh.run();
     }
-    private String weatherCodeLabel(int code){
-        if(code==0)return "Ciel dégagé";
-        if(code<=3)return "Peu nuageux";
-        if(code==45||code==48)return "Brouillard";
-        if(code>=51&&code<=57)return "Bruine";
-        if(code>=61&&code<=67)return "Pluie";
-        if(code>=71&&code<=77)return "Neige";
-        if(code>=80&&code<=82)return "Averses";
-        if(code>=85&&code<=86)return "Neige";
-        if(code>=95)return "Orage";
-        return "Conditions variables";
+    private String weatherCodeEmoji(int code){
+        if(code==0)return "☀️";
+        if(code<=3)return "🌤️";
+        if(code==45||code==48)return "🌫️";
+        if(code>=51&&code<=57)return "🌦️";
+        if(code>=61&&code<=67)return "🌧️";
+        if(code>=71&&code<=77)return "❄️";
+        if(code>=80&&code<=82)return "🌦️";
+        if(code>=85&&code<=86)return "🌨️";
+        if(code>=95)return "⛈️";
+        return "🌥️";
     }
     private void refreshHomeWeather(TextView weather){
         long now=System.currentTimeMillis();
@@ -1402,7 +1407,7 @@ private boolean matchesAny(String value,String... terms){
         homeWeatherFetchInFlight=true;homeWeatherLastFetchAt=now;
         executeIo(()->{
             HttpURLConnection geo=null,forecast=null;
-            String result="Météo indisponible";
+            String result="🌤️  --°";
             try{
                 geo=(HttpURLConnection)new URL("https://ipwho.is/").openConnection();
                 geo.setConnectTimeout(4500);geo.setReadTimeout(4500);geo.setRequestProperty("Accept","application/json");
@@ -1419,7 +1424,7 @@ private boolean matchesAny(String value,String... terms){
                 if(current==null)throw new IOException("No current weather");
                 int temp=(int)Math.round(current.optDouble("temperature_2m",Double.NaN));
                 int code=current.optInt("weather_code",-1);
-                result=(city.isEmpty()?"Météo":city)+" • "+temp+"°C • "+weatherCodeLabel(code);
+                result=(city.isEmpty()?"":city+"  •  ")+weatherCodeEmoji(code)+"  "+temp+"°C";
             }catch(Exception error){android.util.Log.w("MTv-Weather","Weather refresh unavailable",error);}
             finally{if(geo!=null)geo.disconnect();if(forecast!=null)forecast.disconnect();homeWeatherFetchInFlight=false;}
             homeWeatherCachedText=result;
@@ -1474,7 +1479,7 @@ private boolean matchesAny(String value,String... terms){
         homeRailFocusCards.clear();homeRailFocusCards.addAll(shortcutTiles);
         ArrayList<MediaEntry> favs=getHomeFavoriteEntries(8);addHomeRail("VOTRE SÉLECTION  •  FAVORIS",favs,0xFF78D45B);
         ArrayList<MediaEntry> history=getHomeHistoryEntries(8);addHomeRail("REPRISE INTELLIGENTE",history,0xFFF2C230);
-        ArrayList<MediaEntry> top=getHomeMostWatchedEntries(8);if(!top.isEmpty())addHomeRail("TOP SUR CET APPAREIL",top,0xFF4D8DFF);
+        
         ArrayList<View> previousHomeCards=new ArrayList<>(homeRailFocusCards);TextView explorerHeading=text("🌍",18,0xFF4D8DFF,true);explorerHeading.setId(View.generateViewId());explorerHeading.setFocusable(false);explorerHeading.setLetterSpacing(0.12f);LinearLayout.LayoutParams ehp=new LinearLayout.LayoutParams(-1,dp(34));ehp.topMargin=dp(10);list.addView(explorerHeading,ehp);homeRailFocusCards.clear();
         HorizontalScrollView categoryScroll=new HorizontalScrollView(this);categoryScroll.setHorizontalScrollBarEnabled(false);LinearLayout categoryRow=row();categoryScroll.addView(categoryRow);list.addView(categoryScroll,new LinearLayout.LayoutParams(-1,dp(88)));
         String[][] quick=homeQuickCategories();View prevCategory=null;int ci=0;
