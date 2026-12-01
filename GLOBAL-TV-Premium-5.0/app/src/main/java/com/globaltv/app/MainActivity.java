@@ -438,6 +438,7 @@ private String[] progressiveSearchTokens=new String[0];
         search.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int st,int c,int a){}
             public void onTextChanged(CharSequence s,int st,int before,int count){
+                if(!assistantApplyingQuery){assistantFrenchOnly=false;assistantSportsOnly=false;assistantAvailableOnly=false;}
                 if(pendingSearch!=null)mainHandler.removeCallbacks(pendingSearch);
                 pendingSearch=()->{if(!destroyed){maxRenderItems=120;renderList();}};
                 mainHandler.postDelayed(pendingSearch,300);
@@ -547,6 +548,7 @@ private String[] progressiveSearchTokens=new String[0];
 
     private final AssistantConversationMemory assistantMemory=new AssistantConversationMemory();
     private volatile boolean assistantFrenchOnly=false,assistantSportsOnly=false,assistantAvailableOnly=false;
+    private boolean assistantApplyingQuery=false;
 
     private void showAssistantDialog(){
         final EditText commandInput=new EditText(this);
@@ -621,7 +623,9 @@ private String[] progressiveSearchTokens=new String[0];
             assistantFrenchOnly=criteria.frenchOnly;
             assistantSportsOnly=criteria.sportsOnly;
             assistantAvailableOnly=criteria.availableOnly;
+            assistantApplyingQuery=true;
             search.setText(criteria.query.isEmpty()?result.value:criteria.query);
+            assistantApplyingQuery=false;
             search.setSelection(search.length());maxRenderItems=120;renderList();
         }else if(result.type==AssistantIntentRouter.NAVIGATE){
             navigateTo(result.value);Toast.makeText(this,"Rubrique : "+result.value,Toast.LENGTH_SHORT).show();
