@@ -39,6 +39,9 @@ import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
 import androidx.media3.ui.AspectRatioFrameLayout;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
 
 /** GLOBAL TV Premium - Android TV / Google TV. */
 public class MainActivity extends AppCompatActivity {
@@ -266,8 +269,16 @@ private String[] progressiveSearchTokens=new String[0];
     private String lastPlayedUrl="";
     private long pendingResumePosition=0L;
     private Runnable playbackSaveRunnable;
-    private LinearLayout root,sidebar,content,list,chips,playerToolbar,playerArea,sidebarShell;
+    private LinearLayout root,sidebar,content,list,chips,playerToolbar,playerArea,sidebarShell,webContainer;
     private final Map<String,TextView> navViews=new LinkedHashMap<>();
+    private View webCustomView;
+    private WebChromeClient.CustomViewCallback webCustomViewCallback;
+    private FrameLayout webFullscreenContainer;
+    private int webOriginalSystemUiVisibility=0;
+    private WebView mtvWebView;
+    private final Set<WebView> webPopupViews=new HashSet<>();
+    private String activeWebUrl="";
+    private boolean webSectionFullscreen=false;
     private ScrollView sidebarScroll,catalogScroll;
     private FrameLayout catalogContainer;
     private RecyclerView catalogRecycler;
@@ -472,7 +483,7 @@ private String[] progressiveSearchTokens=new String[0];
         sidebarScroll=new ScrollView(this);sidebarScroll.setFillViewport(true);sidebarScroll.setVerticalScrollBarEnabled(true);sidebarScroll.setScrollbarFadingEnabled(false);sidebarScroll.setSmoothScrollingEnabled(true);sidebarScroll.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);sidebarShell.addView(sidebarScroll,new LinearLayout.LayoutParams(-1,0,1f));
         sidebar=column();sidebar.setPadding(dp(18),dp(8),dp(12),dp(14));sidebar.setBackgroundColor(0xFF0B1113);sidebarScroll.addView(sidebar,new ScrollView.LayoutParams(-1,-2));
         addNavSectionLabel("DÉCOUVRIR");
-        addNav("⌂   Accueil","ACCUEIL");addNav("▣   TV en direct","TV EN DIRECT");addNav("📻   Radio","RADIO");addNav("⚽   Sports","SPORTS");addNav("♫   Musique","MUSIQUE");addNav("▶   Films","FILMS");addNav("🎬   Cinéma","CINÉMA");addNav("▤   Séries","SÉRIES");addNav("🎭   Divertissement","DIVERTISSEMENT");addNav("▤   Actualités","INFOS");addNav("🎥   Documentaire","DOCUMENTAIRE");addNav("📰   Magazine","MAGAZINE");addNav("🧒   Jeunesse","JEUNESSE");addNav("💃   Novelas","NOVELAS");addNav("✦   Animés","ANIMÉS");addNav("🎓   Éducation","ÉDUCATION");addNav("🔬   Scientifique","SCIENCE & TECHNOLOGIE");addNav("✝   Religion","RELIGION");addNav("♡   Mes favoris","FAVORIS");addNav("◷   Historique","HISTORIQUE");addNav("▦   Guide TV","GUIDE TV");
+        addNav("⌂   Accueil","ACCUEIL");addNav("▣   TV en direct","TV EN DIRECT");addNav("📻   Radio","RADIO");addNav("⚽   Sports","SPORTS");addNav("♫   Musique","MUSIQUE");addNav("▶   Films","FILMS");addNav("🎬   Cinéma","CINÉMA");addNav("▤   Séries","SÉRIES");addNav("🎭   Divertissement","DIVERTISSEMENT");addNav("▤   Actualités","INFOS");addNav("🎥   Documentaire","DOCUMENTAIRE");addNav("📰   Magazine","MAGAZINE");addNav("🧒   Jeunesse","JEUNESSE");addNav("💃   Novelas","NOVELAS");addNav("✦   Animés","ANIMÉS");addNav("🎓   Éducation","ÉDUCATION");addNav("🔬   Scientifique","SCIENCE & TECHNOLOGIE");addNav("✝   Religion","RELIGION");addNav("♡   Mes favoris","FAVORIS");addNav("◷   Historique","HISTORIQUE");addNav("▦   Guide TV","GUIDE TV");addNav("🌐   MiTv","MITV");addNav("🌐   WiTv","WITV");addNav("🌐   FrSTv","FRSTV");
         View spacer=new View(this);sidebar.addView(spacer,new LinearLayout.LayoutParams(1,dp(12)));
         sourceLabel=text("SOURCE : M3U",10,CYAN,true);sourceLabel.setVisibility(View.GONE);sidebar.addView(sourceLabel,new LinearLayout.LayoutParams(-1,dp(28)));
         addNavSectionLabel("CONFIGURATION");
@@ -481,7 +492,7 @@ private String[] progressiveSearchTokens=new String[0];
         LinearLayout top=row();content.addView(top,new LinearLayout.LayoutParams(-1,dp(58)));
         heading=text("",1,Color.TRANSPARENT,false);heading.setVisibility(View.GONE);top.addView(heading,new LinearLayout.LayoutParams(0,0));
         search=new EditText(this);search.setId(View.generateViewId());search.setSingleLine(true);search.setTextSize(14);search.setHintTextColor(MUTED);search.setTextColor(Color.WHITE);search.setHint("⌕  Rechercher un contenu…");search.setPadding(dp(14),0,dp(14),0);search.setBackground(bg(CARD,12));top.addView(search,new LinearLayout.LayoutParams(0,dp(44),1f));
-        TextView voiceButton=text("🎙",22,Color.WHITE,true);voiceButton.setGravity(Gravity.CENTER);voiceButton.setContentDescription("Recherche vocale et assistant MTv");voiceButton.setFocusable(true);voiceButton.setClickable(true);voiceButton.setId(View.generateViewId());voiceButton.setBackground(bg(CARD,12));LinearLayout.LayoutParams voiceParams=new LinearLayout.LayoutParams(dp(48),dp(44));voiceParams.leftMargin=dp(8);top.addView(voiceButton,voiceParams);voiceButton.setNextFocusLeftId(search.getId());search.setNextFocusRightId(voiceButton.getId());voiceButton.setOnClickListener(v->showAssistantDialog());voiceButton.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?PANEL:CARD,12);if(focused)d.setStroke(dp(2),FOCUS_GOLD);v.setBackground(d);});
+        TextView voiceButton=text("🎙",22,Color.WHITE,true);voiceButton.setGravity(Gravity.CENTER);voiceButton.setContentDescription("Recherche vocale et assistant MTv");voiceButton.setFocusable(true);voiceButton.setClickable(true);voiceButton.setId(View.generateViewId());voiceButton.setBackground(bg(CARD,12));LinearLayout.LayoutParams voiceParams=new LinearLayout.LayoutParams(dp(48),dp(44));voiceParams.leftMargin=dp(8);top.addView(voiceButton,voiceParams);voiceButton.setNextFocusLeftId(search.getId());search.setNextFocusRightId(voiceButton.getId());voiceButton.setOnClickListener(v->requestVoiceSearch());voiceButton.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?PANEL:CARD,12);if(focused)d.setStroke(dp(2),FOCUS_GOLD);v.setBackground(d);});
         // Configure le focus D-pad uniquement après la création du champ de recherche.
         for(int i=0;i<sidebar.getChildCount();i++){
             View v=sidebar.getChildAt(i);
@@ -612,12 +623,14 @@ private String[] progressiveSearchTokens=new String[0];
  if(target.equals(parentalAuthorizedTarget))parentalAuthorizedTarget="";
  if(playerFullscreen)togglePlayerExpanded();
  // Ne pas conserver le lecteur sur les écrans qui ne présentent pas de catalogue de chaînes.
- if(player!=null&&("ACCUEIL".equals(target)||"PARAMÈTRES".equals(target)||"GUIDE TV".equals(target))){savePlaybackPosition();releasePlayer();resumePlaybackOnStart=false;}
+ if(player!=null&&("ACCUEIL".equals(target)||"PARAMÈTRES".equals(target)||"GUIDE TV".equals(target)||isWebSection(target))){savePlaybackPosition();releasePlayer();resumePlaybackOnStart=false;}
+ if(webSectionFullscreen)setWebSectionFullscreen(false);
  section=target;refreshAllNavStyles();activeFilter="Tout";maxRenderItems=120;
  if(pendingSearch!=null){mainHandler.removeCallbacks(pendingSearch);pendingSearch=null;}
  search.setText("");search.setHint("⌕  Rechercher…");updateChips();TextView targetNav=navViews.get(target);if(targetNav!=null)search.setNextFocusLeftId(targetNav.getId());
  if(catalogScroll!=null)catalogScroll.scrollTo(0,0);
- 
+ if(isWebSection(target)){showSiteWebView(webUrlFor(target));return;}
+        hideMtvWebView();
  renderList();
  if(target.equals("PARAMÈTRES"))showSettings();else{TextView selectedNav=navViews.get(target);if(selectedNav!=null)selectedNav.requestFocus();}
 }
@@ -3034,6 +3047,207 @@ private boolean matchesAny(String value,String... terms){
             return parsed==null?0L:parsed.getTime();
         }catch(Exception ignored){return 0L;}
     }
+    private boolean isWebSection(String target){return "MITV".equals(target)||"MTV".equals(target)||"WITV".equals(target)||"FRSTV".equals(target)||"EPI XTV".equals(target)||"BRAFLIX".equals(target);}
+    private String webUrlFor(String target){if("MITV".equals(target))return "https://witv.channel/";if("WITV".equals(target))return "https://wiflix.mov/";if("FRSTV".equals(target))return "https://french-stream.net/";if("FSLIVE".equals(target))return "https://fstv.one/";if("EPI XTV".equals(target))return "https://www.xnxx.com/";if("DUDETV".equals(target))return "https://theporndude.com/";if("BRAFLIX".equals(target))return "https://braflix.uk/";return "https://oxax.tv/";}
+    private boolean isAllowedWebNavigation(String targetUrl){
+        try{
+            Uri target=Uri.parse(targetUrl),current=Uri.parse(activeWebUrl);
+            String scheme=target.getScheme(),host=target.getHost(),currentHost=current.getHost();
+            if(host==null||currentHost==null||!("http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme)))return false;
+            host=host.toLowerCase(Locale.ROOT);currentHost=currentHost.toLowerCase(Locale.ROOT);
+            return host.equals(currentHost)||host.endsWith("."+currentHost)||currentHost.endsWith("."+host);
+        }catch(Exception ignored){return false;}
+    }
+    private boolean isBlockedAdRequest(String requestUrl){
+        try{
+            Uri uri=Uri.parse(requestUrl);String host=uri.getHost();
+            if(host==null)return false;host=host.toLowerCase(Locale.ROOT);
+            String[] blocked={
+                "doubleclick.net","googlesyndication.com","googleadservices.com","googletagservices.com",
+                "adservice.google.com","popads.net","popcash.net","propellerads.com","exoclick.com",
+                "trafficjunky.net","adsterra.com","taboola.com","outbrain.com","criteo.com",
+                "smartadserver.com","adroll.com","mgid.com","adnxs.com","bidvertiser.com",
+                "hilltopads.com"," monetag.com","onclicka.com","juicyads.com"
+            };
+            for(String domain:blocked){String clean=domain.trim();if(host.equals(clean)||host.endsWith("."+clean))return true;}
+        }catch(Exception ignored){}
+        return false;
+    }
+    private void showMtvWebView(){showSiteWebView("https://oxax.tv/");}
+    private void showSiteWebView(String url){
+        if(destroyed||isFinishing()||url==null||!(url.startsWith("https://")||url.startsWith("http://")))return;
+        if(player!=null||playerView!=null){savePlaybackPosition();releasePlayer();}
+        activeWebUrl=url;
+        if(mtvWebView==null){
+            mtvWebView=new WebView(this);mtvWebView.setBackgroundColor(Color.BLACK);
+            mtvWebView.setFocusable(true);mtvWebView.setFocusableInTouchMode(true);
+            mtvWebView.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            mtvWebView.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+            android.webkit.WebSettings settings=mtvWebView.getSettings();
+            settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
+            settings.setDatabaseEnabled(true);settings.setLoadsImagesAutomatically(true);
+            settings.setJavaScriptCanOpenWindowsAutomatically(false);settings.setSupportMultipleWindows(false);
+            settings.setLoadWithOverviewMode(true);settings.setUseWideViewPort(true);
+            settings.setMediaPlaybackRequiresUserGesture(false);
+            mtvWebView.setWebViewClient(new WebViewClient(){
+                @Override public boolean shouldOverrideUrlLoading(WebView view,android.webkit.WebResourceRequest request){
+                    if(request==null||!request.isForMainFrame())return false;
+                    String target=request.getUrl()==null?"":request.getUrl().toString();
+                    if(!isAllowedWebNavigation(target)){Toast.makeText(MainActivity.this,"Redirection externe bloquée.",Toast.LENGTH_SHORT).show();return true;}
+                    activeWebUrl=target;return false;
+                }
+                @Override public boolean shouldOverrideUrlLoading(WebView view,String target){
+                    if(!isAllowedWebNavigation(target)){Toast.makeText(MainActivity.this,"Redirection externe bloquée.",Toast.LENGTH_SHORT).show();return true;}
+                    activeWebUrl=target;return false;
+                }
+                @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view,android.webkit.WebResourceRequest request){
+                    String target=request!=null&&request.getUrl()!=null?request.getUrl().toString():"";
+                    if(isBlockedAdRequest(target))return new android.webkit.WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
+                    return super.shouldInterceptRequest(view,request);
+                }
+                @Override public void onPageFinished(WebView view,String loaded){
+                    super.onPageFinished(view,loaded);
+                    if(isWebSection(section)&&view.getVisibility()==View.VISIBLE){
+                        // Repere visuel homogène et déplacement du viewport vers le contrôle réellement focalisé.
+                        view.evaluateJavascript("(function(){"+
+                            "var s=document.getElementById('mtv-focus-style');"+
+                            "if(!s){s=document.createElement('style');s.id='mtv-focus-style';document.head.appendChild(s);}"+
+                            "s.textContent=':focus,:focus-visible{outline:3px solid #FFC84A !important;outline-offset:-3px !important;box-shadow:inset 0 0 0 2px #FF5A36 !important;border-radius:4px;}"+
+                            "button:focus,a:focus,[role=button]:focus,[role=option]:focus,[role=menuitem]:focus,[tabindex]:focus,input:focus,select:focus,textarea:focus{outline:3px solid #FFC84A !important;outline-offset:-3px !important;box-shadow:inset 0 0 0 2px #FF5A36 !important;}"+
+                            "select:focus{background-color:#242018 !important;color:inherit !important;}"+
+                            "html{scroll-behavior:auto !important;}';"+
+                            "if(!window.__mtvFocusListener){window.__mtvFocusListener=true;document.addEventListener('focusin',function(e){"+
+                            "var t=e.target;if(!t||!t.scrollIntoView)return;"+
+                            "try{t.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});}catch(_){try{t.scrollIntoView(false);}catch(__){}}"+
+                            "},true);}"+
+                            "})()",null);
+                        view.requestFocus();
+                    }
+                }
+                @Override public void onReceivedError(WebView view,android.webkit.WebResourceRequest request,android.webkit.WebResourceError error){super.onReceivedError(view,request,error);if(request.isForMainFrame())postUi(()->Toast.makeText(MainActivity.this,"Erreur de chargement de la page Web.",Toast.LENGTH_LONG).show());}
+                @Override public void onReceivedHttpError(WebView view,android.webkit.WebResourceRequest request,android.webkit.WebResourceResponse response){super.onReceivedHttpError(view,request,response);if(request.isForMainFrame()&&response.getStatusCode()>=400)postUi(()->Toast.makeText(MainActivity.this,"Erreur Web HTTP "+response.getStatusCode(),Toast.LENGTH_LONG).show());}
+                @Override public boolean onRenderProcessGone(WebView view,android.webkit.RenderProcessGoneDetail detail){
+                    if(view==mtvWebView){
+                        android.util.Log.e("MTv-WebView","Web renderer exited; isolating WebView to protect the app. crashed="+(detail!=null&&detail.didCrash()));
+                        if(webCustomView!=null)hideWebCustomView();
+                        if(webContainer!=null&&webContainer.getParent()==content)content.removeView(webContainer);
+                        mtvWebView=null;
+                        if(webContainer!=null){webContainer.removeAllViews();webContainer=null;}
+                        try{view.destroy();}catch(Exception ignored){}
+                        postUi(()->{
+                            if(isWebSection(section)){
+                                Toast.makeText(MainActivity.this,"Le lecteur Web s'est arrêté. Retour à l'accueil pour protéger l'application.",Toast.LENGTH_LONG).show();
+                                navigateTo("ACCUEIL");
+                            }
+                        });
+                    }else{
+                        try{view.destroy();}catch(Exception ignored){}
+                    }
+                    return true;
+                }
+            });
+            mtvWebView.setWebChromeClient(new WebChromeClient(){
+                @Override public void onShowCustomView(View view,CustomViewCallback callback){showWebCustomView(view,callback);}
+                @Override public void onHideCustomView(){hideWebCustomView();}
+                @Override public void onShowCustomView(View view,int requestedOrientation,CustomViewCallback callback){showWebCustomView(view,callback);}
+                @Override public boolean onCreateWindow(WebView view,boolean isDialog,boolean isUserGesture,android.os.Message resultMsg){return false;}
+            });
+            mtvWebView.setOnFocusChangeListener((v,focused)->{if(focused)v.setBackgroundColor(Color.BLACK);});
+        }
+        chipScroll.setVisibility(View.GONE);status.setVisibility(View.GONE);catalogScroll.setVisibility(View.GONE);if(playerArea!=null)playerArea.setVisibility(View.GONE);
+        if(webContainer==null){
+            webContainer=column();webContainer.setBackgroundColor(Color.BLACK);
+            LinearLayout webNav=row();webNav.setPadding(dp(8),dp(4),dp(8),dp(4));
+            TextView backMenu=text("☰  MENU PRINCIPAL",13,Color.WHITE,true);backMenu.setId(View.generateViewId());backMenu.setFocusable(true);backMenu.setFocusableInTouchMode(true);backMenu.setClickable(true);backMenu.setPadding(dp(16),dp(8),dp(16),dp(8));backMenu.setBackground(bg(ACCENT,10));
+            backMenu.setOnClickListener(v->navigateTo("ACCUEIL"));webNav.addView(backMenu,new LinearLayout.LayoutParams(-2,dp(42)));
+            webContainer.addView(webNav,new LinearLayout.LayoutParams(-1,dp(50)));
+            webContainer.addView(mtvWebView,new LinearLayout.LayoutParams(-1,0,1));
+            mtvWebView.setNextFocusUpId(backMenu.getId());
+        }
+        if(webContainer.getParent()==null)content.addView(webContainer,Math.min(3,content.getChildCount()),new LinearLayout.LayoutParams(-1,0,1));
+        webContainer.setVisibility(View.VISIBLE);mtvWebView.setVisibility(View.VISIBLE);mtvWebView.setFocusable(true);mtvWebView.setFocusableInTouchMode(true);
+        mtvWebView.bringToFront();mtvWebView.requestFocus();
+        mtvWebView.onResume();mtvWebView.resumeTimers();
+        if(mtvWebView.getUrl()==null||!mtvWebView.getUrl().equals(url))mtvWebView.loadUrl(url);
+        setWebSectionFullscreen(true);
+    }
+    private void showWebCustomView(View view,WebChromeClient.CustomViewCallback callback){
+        if(webCustomView!=null){if(callback!=null)callback.onCustomViewHidden();return;}
+        webCustomView=view;webCustomViewCallback=callback;
+        webOriginalSystemUiVisibility=getWindow().getDecorView().getSystemUiVisibility();
+        webFullscreenContainer=new FrameLayout(this);webFullscreenContainer.setBackgroundColor(Color.BLACK);
+        webFullscreenContainer.addView(view,new FrameLayout.LayoutParams(-1,-1));
+        View decor=getWindow().getDecorView();
+        if(decor instanceof ViewGroup)((ViewGroup)decor).addView(webFullscreenContainer,new ViewGroup.LayoutParams(-1,-1));
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+    private void hideWebCustomView(){
+        if(webCustomView==null)return;
+        if(webFullscreenContainer!=null){View decor=getWindow().getDecorView();if(decor instanceof ViewGroup)((ViewGroup)decor).removeView(webFullscreenContainer);webFullscreenContainer.removeAllViews();webFullscreenContainer=null;}
+        webCustomView=null;
+        if(webCustomViewCallback!=null){webCustomViewCallback.onCustomViewHidden();webCustomViewCallback=null;}
+        getWindow().getDecorView().setSystemUiVisibility(webOriginalSystemUiVisibility);
+        applyImmersiveMode();
+        // Après la fermeture du plein écran HTML5, réaffirmer l'isolation du WebView :
+        // les autres rubriques ne doivent jamais réapparaître derrière la page Web.
+        if(isWebSection(section)&&webContainer!=null&&content!=null){
+            for(int i=0;i<content.getChildCount();i++){
+                View child=content.getChildAt(i);
+                child.setVisibility(child==webContainer?View.VISIBLE:View.GONE);
+            }
+            webContainer.setBackgroundColor(Color.BLACK);
+            webContainer.bringToFront();
+            if(mtvWebView!=null){
+                mtvWebView.setVisibility(View.VISIBLE);
+                mtvWebView.bringToFront();
+                mtvWebView.post(()->{
+                    if(!destroyed&&isWebSection(section)&&mtvWebView!=null){
+                        mtvWebView.requestFocus();
+                        mtvWebView.invalidate();
+                    }
+                });
+            }
+        }else if(mtvWebView!=null){
+            mtvWebView.requestFocus();
+        }
+    }
+    private void setWebSectionFullscreen(boolean fullscreen){
+        if(webSectionFullscreen==fullscreen)return;
+        webSectionFullscreen=fullscreen;
+        if(sidebarShell!=null)sidebarShell.setVisibility(fullscreen?View.GONE:View.VISIBLE);
+        if(sidebarScroll!=null)sidebarScroll.setVisibility(fullscreen?View.GONE:View.VISIBLE);
+        if(sidebar!=null)sidebar.setVisibility(fullscreen?View.GONE:View.VISIBLE);
+        if(content!=null){content.setPadding(fullscreen?0:dp(25),fullscreen?0:dp(18),fullscreen?0:dp(25),fullscreen?0:dp(14));for(int i=0;i<content.getChildCount();i++){View child=content.getChildAt(i);if(child!=webContainer)child.setVisibility(fullscreen?View.GONE:View.VISIBLE);}}
+        if(root!=null)root.setBackgroundColor(fullscreen?Color.BLACK:BG);
+        applyImmersiveMode();
+        if(fullscreen&&mtvWebView!=null)mtvWebView.post(()->{if(webSectionFullscreen&&mtvWebView!=null)mtvWebView.requestFocus();});
+    }
+    private void setWebSectionCompactLayout(){
+        webSectionFullscreen=false;
+        if(sidebarShell!=null)sidebarShell.setVisibility(View.VISIBLE);
+        if(sidebarScroll!=null)sidebarScroll.setVisibility(View.VISIBLE);
+        if(sidebar!=null)sidebar.setVisibility(View.VISIBLE);
+        if(content!=null){content.setPadding(dp(25),dp(18),dp(25),dp(14));for(int i=0;i<content.getChildCount();i++){View child=content.getChildAt(i);child.setVisibility(child==webContainer?View.VISIBLE:View.GONE);}}
+        if(webContainer!=null)webContainer.setVisibility(View.VISIBLE);
+        if(root!=null)root.setBackgroundColor(BG);
+        applyImmersiveMode();
+        if(mtvWebView!=null)mtvWebView.post(()->{if(!destroyed&&isWebSection(section)&&mtvWebView!=null)mtvWebView.requestFocus();});
+    }
+    private void hideMtvWebView(){
+        if(webCustomView!=null)hideWebCustomView();
+        webSectionFullscreen=false;activeWebUrl="";
+        if(sidebarShell!=null)sidebarShell.setVisibility(View.VISIBLE);
+        if(sidebarScroll!=null)sidebarScroll.setVisibility(View.VISIBLE);
+        if(sidebar!=null)sidebar.setVisibility(View.VISIBLE);
+        if(content!=null){content.setPadding(dp(25),dp(18),dp(25),dp(14));for(int i=0;i<content.getChildCount();i++){View child=content.getChildAt(i);if(child!=webContainer)child.setVisibility(View.VISIBLE);}}
+        if(mtvWebView!=null){
+            try{mtvWebView.stopLoading();mtvWebView.onPause();mtvWebView.pauseTimers();if(mtvWebView.getParent() instanceof ViewGroup)((ViewGroup)mtvWebView.getParent()).removeView(mtvWebView);mtvWebView.destroy();}catch(Exception error){android.util.Log.w("MTv-WebView","Unable to release WebView",error);}
+            mtvWebView=null;
+        }
+        if(webContainer!=null){if(webContainer.getParent()==content)content.removeView(webContainer);webContainer.removeAllViews();webContainer=null;}
+        if(chipScroll!=null)chipScroll.setVisibility(View.VISIBLE);if(status!=null)status.setVisibility(View.GONE);if(catalogScroll!=null)catalogScroll.setVisibility(View.VISIBLE);if(playerArea!=null)playerArea.setVisibility(View.VISIBLE);
+        if(root!=null)root.setBackgroundColor(BG);applyImmersiveMode();
+    }
     private void showM3uDialog(){if(!consumeAdultSettingsAccess()){runAdultSettingsAction(()->showM3uDialog());return;}EditText input=new EditText(this);input.setSingleLine(true);input.setHint("https://exemple.com/playlist.m3u");input.setTextColor(Color.WHITE);input.setHintTextColor(MUTED);input.setText("");new AlertDialog.Builder(this).setTitle("Ajouter une playlist M3U").setMessage("Ajoute une nouvelle source. Les chaînes des playlists seront réunies dans le même catalogue.").setView(input).setNegativeButton("Annuler",null).setPositiveButton("Ajouter et charger",(d,w)->{String u=input.getText().toString().trim();if(u.startsWith("https://")||u.startsWith("http://")){section="TV EN DIRECT";refreshAllNavStyles();loadPlaylist(u);}else Toast.makeText(this,"Adresse HTTP/HTTPS requise",Toast.LENGTH_LONG).show();}).show();}
     private void showPlaylistManager(){if(!consumeAdultSettingsAccess()){runAdultSettingsAction(()->showPlaylistManager());return;}ArrayList<String> urls=new ArrayList<>(playlistSources);if(urls.isEmpty()){new AlertDialog.Builder(this).setTitle("Sources M3U").setMessage("Aucune source enregistrée.").setPositiveButton("Ajouter", (d,w)->showM3uDialog()).show();return;}String[] labels=new String[urls.size()];for(int i=0;i<urls.size();i++)labels[i]=(i+1)+". "+Uri.parse(urls.get(i)).getHost()+" — "+urls.get(i);new AlertDialog.Builder(this).setTitle("Sources M3U • "+urls.size()).setItems(labels,(d,which)->new AlertDialog.Builder(this).setTitle("Gérer cette source").setMessage(urls.get(which)).setNegativeButton("Fermer",null).setNeutralButton("Supprimer",(a,b)->{playlistSources.remove(urls.get(which));prefs.edit().putStringSet("m3u_sources",new HashSet<>(playlistSources)).apply();loadAllPlaylists();}).setPositiveButton("Recharger",(a,b)->loadPlaylist(urls.get(which))).show()).setPositiveButton("Ajouter une source",(d,w)->showM3uDialog()).setNegativeButton("Fermer",null).show();}
     private void showXtreamDialog(){if(!consumeAdultSettingsAccess()){runAdultSettingsAction(()->showXtreamDialog());return;}LinearLayout form=column();form.setPadding(dp(8),dp(4),dp(8),dp(4));EditText host=field("URL du serveur (https://serveur:port)");EditText user=field("Nom d’utilisateur");EditText pass=field("Mot de passe");pass.setInputType(129);form.addView(host);form.addView(user);form.addView(pass);new AlertDialog.Builder(this).setTitle("Connexion Xtream Codes").setMessage("Utilise les identifiants fournis par ton fournisseur IPTV autorisé. HTTPS est recommandé.").setView(form).setNegativeButton("Annuler",null).setPositiveButton("Se connecter",(d,w)->{String h=host.getText().toString().trim(),u=user.getText().toString().trim(),p=pass.getText().toString();try{Uri uri=Uri.parse(h);if((!"https".equalsIgnoreCase(uri.getScheme())&&!("http".equalsIgnoreCase(uri.getScheme())))||uri.getHost()==null||u.isEmpty()||p.isEmpty())throw new Exception();xtreamBase=h;xtreamUser=u;xtreamPass=p;section="ACCUEIL";heading.setText("Bienvenue sur GLOBAL TV");loadXtream();}catch(Exception e){Toast.makeText(this,"Vérifie l’URL et les identifiants",Toast.LENGTH_LONG).show();}}).show();}
@@ -3048,12 +3262,30 @@ private boolean matchesAny(String value,String... terms){
                 if(previous){if(player.hasPreviousMediaItem())player.seekToPreviousMediaItem();return true;}
             }catch(RuntimeException keyError){
                 android.util.Log.w("MTv-Player","Ignoring remote-key event from an inactive player",keyError);
-                try{savePlaybackPosition();}catch(RuntimeException saveError){android.util.Log.w("MTv-Player","Unable to save after stale remote-key event",saveError);}
+                if(webCustomView!=null)hideWebCustomView();
+        for(WebView popup:new HashSet<>(webPopupViews)){try{popup.stopLoading();popup.destroy();}catch(Exception ignored){}}webPopupViews.clear();
+        if(mtvWebView!=null){try{mtvWebView.stopLoading();mtvWebView.loadUrl("about:blank");mtvWebView.clearHistory();if(mtvWebView.getParent() instanceof ViewGroup)((ViewGroup)mtvWebView.getParent()).removeView(mtvWebView);mtvWebView.destroy();}catch(Exception ignored){}mtvWebView=null;}
+        try{savePlaybackPosition();}catch(RuntimeException saveError){android.util.Log.w("MTv-Player","Unable to save after stale remote-key event",saveError);}
                 try{releasePlayer();}catch(RuntimeException releaseError){android.util.Log.w("MTv-Player","Unable to recover stale player after remote-key event",releaseError);}
                 return true;
             }
         }
-        if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getKeyCode()==KeyEvent.KEYCODE_BACK&&playerView!=null){if(playerFullscreen){togglePlayerExpanded();return true;}savePlaybackPosition();releasePlayer();if(status!=null)status.setVisibility(View.GONE);return true;}
+        if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getKeyCode()==KeyEvent.KEYCODE_BACK){
+            if(isWebSection(section)){
+                if(webCustomView!=null)hideWebCustomView();
+                navigateTo("ACCUEIL");
+                return true;
+            }
+            if(webCustomView!=null){hideWebCustomView();return true;}
+            if(playerView!=null){if(playerFullscreen){togglePlayerExpanded();return true;}savePlaybackPosition();releasePlayer();if(status!=null)status.setVisibility(View.GONE);return true;}
+        }
+        if(event.getAction()==KeyEvent.ACTION_DOWN&&isWebSection(section)&&webContainer!=null&&webContainer.getVisibility()==View.VISIBLE&&event.getKeyCode()==KeyEvent.KEYCODE_DPAD_UP&&mtvWebView!=null&&mtvWebView.hasFocus()&&!mtvWebView.canScrollVertically(-1)){
+            View menu=null;View webNav=webContainer.getChildAt(0);if(webNav instanceof ViewGroup)menu=((ViewGroup)webNav).getChildAt(0);if(menu!=null){menu.requestFocus();return true;}
+        }
+        if(isWebSection(section)&&mtvWebView!=null&&mtvWebView.getVisibility()==View.VISIBLE&&event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0&&(event.getKeyCode()==KeyEvent.KEYCODE_CHANNEL_UP||event.getKeyCode()==KeyEvent.KEYCODE_CHANNEL_DOWN||event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_NEXT||event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_PREVIOUS||event.getKeyCode()==KeyEvent.KEYCODE_P||event.getKeyCode()==KeyEvent.KEYCODE_PAGE_UP||event.getKeyCode()==KeyEvent.KEYCODE_PAGE_DOWN)){
+            int webKey=event.getKeyCode();mtvWebView.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,webKey));mtvWebView.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,webKey));return true;
+        }
+        if(isWebSection(section)&&mtvWebView!=null&&mtvWebView.getVisibility()==View.VISIBLE&&event.getAction()==KeyEvent.ACTION_DOWN&&(event.getKeyCode()==KeyEvent.KEYCODE_DPAD_UP||event.getKeyCode()==KeyEvent.KEYCODE_DPAD_DOWN||event.getKeyCode()==KeyEvent.KEYCODE_DPAD_LEFT||event.getKeyCode()==KeyEvent.KEYCODE_DPAD_RIGHT||event.getKeyCode()==KeyEvent.KEYCODE_DPAD_CENTER||event.getKeyCode()==KeyEvent.KEYCODE_ENTER)&&!mtvWebView.hasFocus())mtvWebView.requestFocus();
         return super.dispatchKeyEvent(event);
     }
     @Override public void onTrimMemory(int level){
@@ -3080,8 +3312,8 @@ private boolean matchesAny(String value,String... terms){
         try{com.bumptech.glide.Glide.get(this).trimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE);}
         catch(Exception memoryError){android.util.Log.w("MTv-Memory","Emergency image cache trim failed",memoryError);}
     }
-    @Override protected void onStart(){super.onStart();activityStarted=true;if(player!=null)startVideoFreezeWatchdog(player);if(resumePlaybackOnStart&&player!=null){resumePlaybackOnStart=false;if(resumePlaybackNeedsPrepare){resumePlaybackNeedsPrepare=false;try{player.prepare();}catch(RuntimeException resumeError){android.util.Log.w("MTv-Player","Unable to resume deferred playback preparation",resumeError);}}try{player.play();}catch(RuntimeException resumeError){android.util.Log.w("MTv-Player","Playback resume skipped after lifecycle change",resumeError);}}if(playbackSaveRunnable!=null)mainHandler.postDelayed(playbackSaveRunnable,15000L);}
-    @Override protected void onStop(){super.onStop();activityStarted=false;stopVideoFreezeWatchdog();if(playbackSaveRunnable!=null)mainHandler.removeCallbacks(playbackSaveRunnable);if(player!=null){boolean shouldResume=false;try{shouldResume=player.getPlayWhenReady();}catch(RuntimeException stateError){android.util.Log.w("MTv-Lifecycle","Unable to read player state while stopping",stateError);}if(pendingPlaybackRetry!=null){mainHandler.removeCallbacks(pendingPlaybackRetry);pendingPlaybackRetry=null;resumePlaybackNeedsPrepare=shouldResume;}resumePlaybackOnStart=shouldResume;try{savePlaybackPosition();}catch(RuntimeException saveError){android.util.Log.w("MTv-Lifecycle","Unable to save playback state during backgrounding",saveError);}try{player.pause();}catch(RuntimeException pauseError){android.util.Log.w("MTv-Lifecycle","Unable to pause player during backgrounding",pauseError);}}}
+    @Override protected void onStart(){super.onStart();activityStarted=true;if(isWebSection(section)&&mtvWebView!=null){try{mtvWebView.onResume();mtvWebView.resumeTimers();}catch(Exception webError){android.util.Log.w("MTv-WebView","Unable to resume WebView",webError);}}if(player!=null)startVideoFreezeWatchdog(player);if(resumePlaybackOnStart&&player!=null){resumePlaybackOnStart=false;if(resumePlaybackNeedsPrepare){resumePlaybackNeedsPrepare=false;try{player.prepare();}catch(RuntimeException resumeError){android.util.Log.w("MTv-Player","Unable to resume deferred playback preparation",resumeError);}}try{player.play();}catch(RuntimeException resumeError){android.util.Log.w("MTv-Player","Playback resume skipped after lifecycle change",resumeError);}}if(playbackSaveRunnable!=null)mainHandler.postDelayed(playbackSaveRunnable,15000L);}
+    @Override protected void onStop(){super.onStop();activityStarted=false;stopVideoFreezeWatchdog();if(webCustomView!=null)hideWebCustomView();if(mtvWebView!=null){try{mtvWebView.onPause();mtvWebView.pauseTimers();}catch(Exception webError){android.util.Log.w("MTv-WebView","Unable to pause WebView",webError);}}if(isWebSection(section))navigateTo("ACCUEIL");if(playbackSaveRunnable!=null)mainHandler.removeCallbacks(playbackSaveRunnable);if(player!=null){boolean shouldResume=false;try{shouldResume=player.getPlayWhenReady();}catch(RuntimeException stateError){android.util.Log.w("MTv-Lifecycle","Unable to read player state while stopping",stateError);}if(pendingPlaybackRetry!=null){mainHandler.removeCallbacks(pendingPlaybackRetry);pendingPlaybackRetry=null;resumePlaybackNeedsPrepare=shouldResume;}resumePlaybackOnStart=shouldResume;try{savePlaybackPosition();}catch(RuntimeException saveError){android.util.Log.w("MTv-Lifecycle","Unable to save playback state during backgrounding",saveError);}try{player.pause();}catch(RuntimeException pauseError){android.util.Log.w("MTv-Lifecycle","Unable to pause player during backgrounding",pauseError);}}}
     @Override protected void onDestroy(){
         destroyed=true;catalogRequestId++;m3uLoadRequestId++;m3uCatalogLoading=false;progressiveCategoryScanGeneration++;pendingProgressiveCategorySection="";epgRequestId++;if(pendingSearch!=null)mainHandler.removeCallbacks(pendingSearch);
         try{savePlaybackPosition();}catch(RuntimeException saveError){android.util.Log.w("MTv-Lifecycle","Unable to save playback state during destruction",saveError);}try{releasePlayer();}catch(RuntimeException releaseError){android.util.Log.e("MTv-Lifecycle","Player cleanup failed during destruction",releaseError);}try{io.shutdownNow();}catch(RuntimeException shutdownError){android.util.Log.w("MTv-Lifecycle","Background executor shutdown failed",shutdownError);}finally{super.onDestroy();}
