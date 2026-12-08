@@ -53,7 +53,7 @@ public class MainActivity extends AppCompatActivity {
         "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
         "https://raw.githubusercontent.com/reklamalinir/M3U-1/master/m3u%20playlists/3-%20Africa%20African%20Iptv%20Channels.m3u"
     };
-    private static final int BG=0xFF080A12, PANEL=0xFF111827, CARD=0xFF1B2638, MUTED=0xFFAAB7C9, ACCENT=0xFFFFC928, CYAN=0xFF3B9CFF, FOCUS_GOLD=0xFFFFE05C, FOCUS_RED=0xFF3DDB82;
+    private static final int BG=0xFF090D16, PANEL=0xFF101827, CARD=0xFF172337, MUTED=0xFF9EACC0, ACCENT=0xFFFF6A00, CYAN=0xFF287BFF, FOCUS_GOLD=0xFFB5EF00, FOCUS_RED=0xFFFF6A00;
     // Pool borne pour eviter une file de taches sans limite sur les box peu puissantes.
     private final ThreadPoolExecutor io=new ThreadPoolExecutor(2,2,30L,TimeUnit.SECONDS,
         new ArrayBlockingQueue<Runnable>(12),
@@ -319,6 +319,14 @@ private String[] progressiveSearchTokens=new String[0];
         String plot="",rating="",year="",duration="",genre="",cast="",director="";
         int seasonNumber=-1,episodeNumber=-1;
         String seriesTitle="";
+        private String sourceName,sourceGroup,sourceTvgId,sourceLanguage;
+        String normalizedName="",normalizedGroup="",normalizedTvgId="",normalizedLanguage="";
+        void refreshNormalizedFields(){
+            if(sourceName!=name){sourceName=name;normalizedName=name==null?"":name.toLowerCase(Locale.ROOT);}
+            if(sourceGroup!=group){sourceGroup=group;normalizedGroup=group==null?"":group.toLowerCase(Locale.ROOT);}
+            if(sourceTvgId!=tvgId){sourceTvgId=tvgId;normalizedTvgId=tvgId==null?"":tvgId.toLowerCase(Locale.ROOT);}
+            if(sourceLanguage!=tvgLanguage){sourceLanguage=tvgLanguage;normalizedLanguage=tvgLanguage==null?"":tvgLanguage.trim().toLowerCase(Locale.ROOT);}
+        }
         MediaEntry(String n,String u,String g,String l,String t){name=n;url=u;group=g;logo=l;type=t;id="";container="m3u8";tvgId="";sourceId="";}
     }
     static class CountingPlaylistInputStream extends BufferedInputStream {
@@ -1434,7 +1442,7 @@ private void loadAllPlaylists(boolean force){
         if(targetSection.equals("RADIO"))return isRadioEntry(c);
         if(targetSection.equals("MUSIQUE"))return isMusicEntry(c)&&!isRadioEntry(c);
         if(targetSection.equals("INFOS"))return isNewsEntry(c);
-        String g=c.group==null?"":c.group.toLowerCase(Locale.ROOT),n=c.name==null?"":c.name.toLowerCase(Locale.ROOT);if(targetSection.equals("FAVORIS")){if(!favorites.contains(c.url))return false;if(activeFilter!=null&&!activeFilter.equals("Tout")){Set<String> group=favoriteGroups.get(activeFilter);return group!=null&&group.contains(c.url);}return true;}if(targetSection.equals("HISTORIQUE"))return hasHistory(c);if(targetSection.equals("GUIDE TV"))return (c.type.equals("live")||c.type.equals("m3u"))&&!c.tvgId.isEmpty()&&!isRadioEntry(c);String type=c.type==null?"":c.type;if(targetSection.equals("TV EN DIRECT"))return (type.equals("live")||type.equals("m3u"))&&!isRadioEntry(c);if(targetSection.equals("FILMS"))return type.equals("movie")||g.contains("movie")||g.contains("film")||g.contains("vod");if(targetSection.equals("SÉRIES"))return type.equals("series")||g.contains("series");String categoryText=g+" "+n+" "+(c.tvgId==null?"":c.tvgId)+" "+(c.genre==null?"":c.genre)+" "+(c.plot==null?"":c.plot)+" "+(c.seriesTitle==null?"":c.seriesTitle);
+        c.refreshNormalizedFields();String g=c.normalizedGroup,n=c.normalizedName;if(targetSection.equals("FAVORIS")){if(!favorites.contains(c.url))return false;if(activeFilter!=null&&!activeFilter.equals("Tout")){Set<String> group=favoriteGroups.get(activeFilter);return group!=null&&group.contains(c.url);}return true;}if(targetSection.equals("HISTORIQUE"))return hasHistory(c);if(targetSection.equals("GUIDE TV"))return (c.type.equals("live")||c.type.equals("m3u"))&&!c.tvgId.isEmpty()&&!isRadioEntry(c);String type=c.type==null?"":c.type;if(targetSection.equals("TV EN DIRECT"))return (type.equals("live")||type.equals("m3u"))&&!isRadioEntry(c);if(targetSection.equals("FILMS"))return type.equals("movie")||g.contains("movie")||g.contains("film")||g.contains("vod");if(targetSection.equals("SÉRIES"))return type.equals("series")||g.contains("series");String categoryText=g+" "+n+" "+(c.tvgId==null?"":c.tvgId)+" "+(c.genre==null?"":c.genre)+" "+(c.plot==null?"":c.plot)+" "+(c.seriesTitle==null?"":c.seriesTitle);
         if(targetSection.equals("ANIMÉS"))return matchesAny(categoryText,"anime","animé","animes","animés","anime tv","anime series","anime movies","animation","animations","animated series","animated movies","cartoon","cartoons","manga","mangas","toon","toons","otaku","shonen","shounen","shojo","shoujo","seinen","isekai","animax","crunchyroll","japanese animation","japanimation","anime japan","dessin animé","dessins animés","dessin anime","animation japonaise","kids animation","children animation");
         if(targetSection.equals("SPORTS"))return matchesAny(categoryText,"sport","football","soccer","basket","tennis","rugby","cricket","formula 1","f1","motogp","volley","boxing","wrestling");
         if(targetSection.equals("CINÉMA"))return c.type.equals("movie")||matchesAny(categoryText,"cinema","cinéma","movie","film","vod");
@@ -1532,18 +1540,22 @@ private void loadAllPlaylists(boolean force){
     }
          private boolean isFrenchLanguageEntry(MediaEntry entry){
          if(entry==null)return false;
-         String language=entry.tvgLanguage==null?"":entry.tvgLanguage.trim().toLowerCase(Locale.ROOT);
+         entry.refreshNormalizedFields();
+         String language=entry.normalizedLanguage;
          if(!language.isEmpty()){
-             if(language.equals("fr")||language.equals("fra")||language.equals("fre")||matchesAny(language,"french","français","francais","francophone"))return true;
-             if(matchesAny(language,"english","anglais","spanish","español","espanol","arabic","arabe","portuguese","português","portugues","german","deutsch","italian","italiano","turkish","russian","русский","hindi"))return false;
+             if(language.equals("fr")||language.equals("fra")||language.equals("fre")||matchesAnyLower(language,"french","français","francais","francophone"))return true;
+             if(matchesAnyLower(language,"english","anglais","spanish","español","espanol","arabic","arabe","portuguese","português","portugues","german","deutsch","italian","italiano","turkish","russian","русский","hindi"))return false;
          }
-         String name=entry.name==null?"":entry.name.toLowerCase(Locale.ROOT);
-         String group=entry.group==null?"":entry.group.toLowerCase(Locale.ROOT);
-         String id=entry.tvgId==null?"":entry.tvgId.toLowerCase(Locale.ROOT);
+         String name=entry.normalizedName,group=entry.normalizedGroup,id=entry.normalizedTvgId;
          String metadata=name+" "+group+" "+id;
-         if(matchesAny(metadata,"francophone","français","francais","french language","langue française","langue francaise","version française","version francaise","en français","en francais"))return true;
-         if(matchesAny(name,"english","anglais","español","espanol","spanish","arabic","arabe","português","portugues","portuguese","deutsch","german","italiano","italian","turkish","russian","hindi"))return false;
-         return matchesAny(metadata,"tv5 monde","tv5monde","france 24","france 2","france 3","france 4","france 5","franceinfo","france info","tf1","m6","arte france","cnews","bfm tv","bfmtv","lci","w9","tfx","canal+","canal plus","rtbf","rtp","radio canada","radio-canada","tva","tele quebec","télé québec","ortb","rti","tvt togo","tv togolaise","nci côte","nci cote");
+         if(matchesAnyLower(metadata,"francophone","français","francais","french language","langue française","langue francaise","version française","version francaise","en français","en francais"))return true;
+         if(matchesAnyLower(name,"english","anglais","español","espanol","spanish","arabic","arabe","português","portugues","portuguese","deutsch","german","italiano","italian","turkish","russian","hindi"))return false;
+         return matchesAnyLower(metadata,"tv5 monde","tv5monde","france 24","france 2","france 3","france 4","france 5","franceinfo","france info","tf1","m6","arte france","cnews","bfm tv","bfmtv","lci","w9","tfx","canal+","canal plus","rtbf","rtp","radio canada","radio-canada","tva","tele quebec","télé québec","ortb","rti","tvt togo","tv togolaise","nci côte","nci cote");
+     }
+     private boolean matchesAnyLower(String value,String... terms){
+        if(value==null)return false;
+        for(String term:terms)if(value.contains(term))return true;
+        return false;
      }
 private boolean matchesAny(String value,String... terms){
         if(value==null)return false;
@@ -1552,7 +1564,7 @@ private boolean matchesAny(String value,String... terms){
         return false;
     }
     private void stylePlayerButton(TextView button,boolean focused){
-        if(focused){GradientDrawable d=bg(FOCUS_GOLD,10);d.setStroke(dp(2),FOCUS_RED);button.setBackground(d);button.setTextColor(0xFF061A2D);button.animate().scaleX(1.08f).scaleY(1.08f).setDuration(110).start();}
+        if(focused){GradientDrawable d=bg(FOCUS_GOLD,10);d.setStroke(dp(2),FOCUS_RED);button.setBackground(d);button.setTextColor(0xFF10150B);button.animate().scaleX(1.08f).scaleY(1.08f).setDuration(110).start();}
         else{button.setBackground(bg(CARD,10));button.setTextColor(Color.WHITE);button.animate().scaleX(1f).scaleY(1f).setDuration(110).start();}
     }
     private TextView playerControl(String glyph,String description,Runnable action){
@@ -1730,40 +1742,69 @@ private boolean matchesAny(String value,String... terms){
     }
     private void renderHome(){
         showLinearCatalog();list.removeAllViews();homeRailFocusCards.clear();
-        LinearLayout hero=row();hero.setGravity(Gravity.CENTER_VERTICAL);GradientDrawable heroBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xFF111A2B,0xFF182B49,0xFF17243A});heroBg.setCornerRadius(dp(15));hero.setBackground(heroBg);hero.setPadding(dp(17),dp(10),dp(14),dp(10));
-        LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(-1,dp(132));heroParams.bottomMargin=dp(10);list.addView(hero,heroParams);
-        LinearLayout copy=column();copy.setGravity(Gravity.CENTER_VERTICAL);hero.addView(copy,new LinearLayout.LayoutParams(0,-1,1f));
-        TextView exploreTitle=text("Explorez sans limites",16,Color.WHITE,true);exploreTitle.setMaxLines(1);copy.addView(exploreTitle,new LinearLayout.LayoutParams(-1,dp(25)));
-        TextView exploreHint=text("Accédez rapidement à vos univers préférés.",10,0xFFAAB7C9,false);exploreHint.setMaxLines(1);copy.addView(exploreHint,new LinearLayout.LayoutParams(-1,dp(22)));
-        TextView explore=text("⌕  EXPLORER LES CHAÎNES",10,0xFF080B0C,true);explore.setId(View.generateViewId());explore.setGravity(Gravity.CENTER);explore.setBackground(bg(0xFFF2C230,9));explore.setFocusable(true);explore.setClickable(true);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(dp(196),dp(36));ep.topMargin=dp(5);copy.addView(explore,ep);explore.setOnFocusChangeListener((v,f)->stylePlayerButton((TextView)v,f));explore.setOnClickListener(v->navigateTo("TV EN DIRECT"));
-        LinearLayout visual=column();visual.setGravity(Gravity.CENTER);hero.addView(visual,new LinearLayout.LayoutParams(dp(96),-1));
-        addSignalMeter(visual,0xFF78D45B);
+        final int orange=0xFFFF6A00,lime=0xFFB5EF00,blue=0xFF287BFF,muted=0xFF9EACC0;
+        // Hero visuel Neon Arena : contraste fort, lisible à distance et pilotable à la télécommande.
+        LinearLayout hero=column();hero.setPadding(dp(18),dp(13),dp(16),dp(12));
+        GradientDrawable heroBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xFF111827,0xFF18243A,0xFF101827});
+        heroBg.setCornerRadius(dp(16));heroBg.setStroke(dp(1),0xFF293B55);hero.setBackground(heroBg);
+        LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(-1,dp(154));heroParams.bottomMargin=dp(9);list.addView(hero,heroParams);
+        LinearLayout topLine=row();topLine.setGravity(Gravity.CENTER_VERTICAL);hero.addView(topLine,new LinearLayout.LayoutParams(-1,dp(22)));
+        TextView liveTag=text("●  MTv PRO  /  NEON ARENA",10,lime,true);liveTag.setLetterSpacing(0.09f);topLine.addView(liveTag,new LinearLayout.LayoutParams(0,-1,1f));
+        TextView statusTag=text("LIVE EXPERIENCE",8,blue,true);statusTag.setGravity(Gravity.CENTER);statusTag.setPadding(dp(8),0,dp(8),0);statusTag.setBackground(bg(0xFF142B4A,12));topLine.addView(statusTag,new LinearLayout.LayoutParams(-2,dp(20)));
+        TextView heroTitle=text("TON UNIVERS.\nTON RYTHME.",23,Color.WHITE,true);heroTitle.setLineSpacing(0,0.92f);heroTitle.setLetterSpacing(0.015f);
+        LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(-1,dp(58));titleParams.topMargin=dp(5);hero.addView(heroTitle,titleParams);
+        LinearLayout bottom=row();bottom.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams bottomParams=new LinearLayout.LayoutParams(-1,dp(38));bottomParams.topMargin=dp(4);hero.addView(bottom,bottomParams);
+        TextView heroHint=text("Direct • Films • Séries • Sports",10,muted,false);bottom.addView(heroHint,new LinearLayout.LayoutParams(0,-1,1f));
+        TextView explore=text("▶  EXPLORER",10,0xFF10150B,true);explore.setId(View.generateViewId());explore.setGravity(Gravity.CENTER);explore.setPadding(dp(13),0,dp(13),0);explore.setBackground(bg(lime,9));explore.setFocusable(true);explore.setClickable(true);
+        bottom.addView(explore,new LinearLayout.LayoutParams(dp(126),dp(34)));explore.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?orange:lime,9);if(focused)d.setStroke(dp(2),Color.WHITE);v.setBackground(d);v.setScaleX(focused?1.04f:1f);v.setScaleY(focused?1.04f:1f);});explore.setOnClickListener(v->navigateTo("TV EN DIRECT"));
         addHomeDateWeather();
+        LinearLayout info=row();info.setGravity(Gravity.CENTER_VERTICAL);info.setPadding(dp(10),0,dp(10),0);info.setBackground(bg(0xFF101A2B,10));
+        LinearLayout.LayoutParams infoParams=new LinearLayout.LayoutParams(-1,dp(58));infoParams.bottomMargin=dp(12);list.addView(info,infoParams);
+        LinearLayout network=column();network.setGravity(Gravity.CENTER_VERTICAL);info.addView(network,new LinearLayout.LayoutParams(0,-1,1f));addSignalMeter(network,lime);
+        View separator=new View(this);separator.setBackgroundColor(0xFF2C3A50);info.addView(separator,new LinearLayout.LayoutParams(dp(1),dp(34)));
+        LinearLayout quickInfo=column();quickInfo.setGravity(Gravity.CENTER_VERTICAL);quickInfo.setPadding(dp(12),0,dp(4),0);info.addView(quickInfo,new LinearLayout.LayoutParams(0,-1,1f));
+        TextView quickTitle=text("ACCÈS RAPIDE",9,orange,true);quickInfo.addView(quickTitle,new LinearLayout.LayoutParams(-1,dp(18)));
+        TextView quickSub=text("Utilise les cartes ou la barre latérale",9,muted,false);quickInfo.addView(quickSub,new LinearLayout.LayoutParams(-1,dp(18)));
         if(search!=null)search.setNextFocusDownId(explore.getId());
-        TextView quickHeading=text("✨",18,0xFFF2C230,true);quickHeading.setId(View.generateViewId());quickHeading.setFocusable(false);quickHeading.setLetterSpacing(0.12f);list.addView(quickHeading,new LinearLayout.LayoutParams(-1,dp(34)));
-        LinearLayout firstRow=row();list.addView(firstRow,new LinearLayout.LayoutParams(-1,dp(108)));
-        LinearLayout secondRow=row();LinearLayout.LayoutParams secondParams=new LinearLayout.LayoutParams(-1,dp(108));secondParams.topMargin=dp(8);list.addView(secondRow,secondParams);
-        LinearLayout thirdRow=row();LinearLayout.LayoutParams thirdParams=new LinearLayout.LayoutParams(-1,dp(108));thirdParams.topMargin=dp(8);list.addView(thirdRow,thirdParams);
-        LinearLayout[] rows={firstRow,secondRow,thirdRow};String[][] actions={{"📡","DIRECT GLOBAL","","TV EN DIRECT"},{"⚽","SPORTS","","SPORTS"},{"🎬","CINÉMA","","FILMS"},{"📺","SÉRIES","","SÉRIES"},{"💚","MES FAVORIS","","FAVORIS"},{"🗓️","GUIDE TV","","GUIDE TV"}};
-        int[] accents={0xFFF2C230,0xFF78D45B,0xFF3B9CFF,0xFF3B9CFF,0xFF78D45B,0xFFF2C230};View firstTile=null;View prevTile=null;ArrayList<View> shortcutTiles=new ArrayList<>();
+        TextView sectionTitle=text("CHOISIS TON ARÈNE",10,orange,true);sectionTitle.setLetterSpacing(0.13f);sectionTitle.setPadding(dp(2),dp(4),0,0);list.addView(sectionTitle,new LinearLayout.LayoutParams(-1,dp(28)));
+        String[][] actions={{"📡","TV EN DIRECT","TV EN DIRECT", "0xFF287BFF"},{"🎬","FILMS","FILMS","0xFFFF6A00"},{"▤","SÉRIES","SÉRIES","0xFFB5EF00"},{"⚽","SPORTS","SPORTS","0xFF287BFF"},{"♫","MUSIQUE","MUSIQUE","0xFFFF6A00"},{"♡","FAVORIS","FAVORIS","0xFFB5EF00"}};
+        int[] accents={blue,orange,lime,blue,orange,lime};LinearLayout firstRow=row(),secondRow=row(),thirdRow=row();
+        LinearLayout[] rows={firstRow,secondRow,thirdRow};
+        for(int r=0;r<3;r++){LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(86));if(r>0)rp.topMargin=dp(7);list.addView(rows[r],rp);}
+        View firstTile=null,previous=null;ArrayList<View> shortcutTiles=new ArrayList<>();
         for(int i=0;i<actions.length;i++){
-            LinearLayout tile=homeActionTile(actions[i][0],actions[i][1],actions[i][2],accents[i],actions[i][3]);
+            LinearLayout tile=column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(12),dp(7),dp(10),dp(7));tile.setBackground(bg(0xFF141F30,11));tile.setFocusable(true);tile.setClickable(true);
             if(firstTile==null)firstTile=tile;
-            if(prevTile!=null&&i%2==1){prevTile.setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(prevTile.getId());}
-            if(i>=2&&i%2==0){View above=rows[(i/2)-1].getChildAt(0);tile.setNextFocusUpId(above.getId());above.setNextFocusDownId(tile.getId());}
-            if(i>=3&&i%2==1){View above=rows[(i/2)-1].getChildAt(1);tile.setNextFocusUpId(above.getId());above.setNextFocusDownId(tile.getId());}
-            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(100),1f);tp.rightMargin=(i%2==0)?dp(8):0;rows[i/2].addView(tile,tp);shortcutTiles.add(tile);prevTile=tile;
+            if(i%2==1){rows[i/2].getChildAt(0).setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(rows[i/2].getChildAt(0).getId());}
+            if(i>=2){View above=rows[(i/2)-1].getChildAt(i%2);tile.setNextFocusUpId(above.getId());above.setNextFocusDownId(tile.getId());}
+            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(82),1f);tp.rightMargin=(i%2==0)?dp(8):0;rows[i/2].addView(tile,tp);
+            LinearLayout cardTop=row();cardTop.setGravity(Gravity.CENTER_VERTICAL);tile.addView(cardTop,new LinearLayout.LayoutParams(-1,dp(37)));
+            TextView icon=text(actions[i][0],23,accents[i],true);cardTop.addView(icon,new LinearLayout.LayoutParams(dp(40),-1));
+            TextView arrow=text("↗",14,muted,true);arrow.setGravity(Gravity.CENTER);cardTop.addView(arrow,new LinearLayout.LayoutParams(0,-1,1f));
+            TextView label=text(actions[i][1],10,Color.WHITE,true);label.setLetterSpacing(0.05f);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(22)));
+            tile.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?0xFF202E43:0xFF141F30,11);d.setStroke(dp(focused?2:1),focused?accents[i]:0xFF26364D);v.setBackground(d);v.setScaleX(focused?1.035f:1f);v.setScaleY(focused?1.035f:1f);});
+            final String destination=actions[i][2];tile.setOnClickListener(v->navigateTo(destination));shortcutTiles.add(tile);previous=tile;
         }
         if(firstTile!=null)explore.setNextFocusDownId(firstTile.getId());
         homeRailFocusCards.clear();homeRailFocusCards.addAll(shortcutTiles);
-        ArrayList<MediaEntry> favs=getHomeFavoriteEntries(8);addHomeRail("VOTRE SÉLECTION  •  FAVORIS",favs,0xFF78D45B);
-        ArrayList<MediaEntry> history=getHomeHistoryEntries(8);addHomeRail("REPRISE INTELLIGENTE",history,0xFFF2C230);
-        
-        ArrayList<View> previousHomeCards=new ArrayList<>(homeRailFocusCards);TextView explorerHeading=text("🌍",18,0xFF3B9CFF,true);explorerHeading.setId(View.generateViewId());explorerHeading.setFocusable(false);explorerHeading.setLetterSpacing(0.12f);LinearLayout.LayoutParams ehp=new LinearLayout.LayoutParams(-1,dp(34));ehp.topMargin=dp(10);list.addView(explorerHeading,ehp);homeRailFocusCards.clear();
-        HorizontalScrollView categoryScroll=new HorizontalScrollView(this);categoryScroll.setHorizontalScrollBarEnabled(false);LinearLayout categoryRow=row();categoryScroll.addView(categoryRow);list.addView(categoryScroll,new LinearLayout.LayoutParams(-1,dp(88)));
-        String[][] quick=homeQuickCategories();View prevCategory=null;int ci=0;
-        for(String[] item:quick){if(!getHomeCategories().contains(item[2]))continue;int accent=(ci%3==0)?0xFFF2C230:(ci%3==1)?0xFF78D45B:0xFF3B9CFF;LinearLayout tile=column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER);tile.setBackground(bg(CARD,10));tile.setFocusable(true);tile.setClickable(true);if(prevCategory==null){if(!previousHomeCards.isEmpty()){for(View previous:previousHomeCards)previous.setNextFocusDownId(tile.getId());tile.setNextFocusUpId(previousHomeCards.get(0).getId());}}else{prevCategory.setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(prevCategory.getId());}LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp(108),dp(76));tp.rightMargin=dp(8);categoryRow.addView(tile,tp);TextView icon=text(item[0],23,accent,true);icon.setGravity(Gravity.CENTER);tile.addView(icon,new LinearLayout.LayoutParams(-1,dp(39)));TextView label=text(item[1],9,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(2);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(28)));tile.setOnFocusChangeListener((v,focused)->{if(focused){GradientDrawable d=bg(PANEL,10);d.setStroke(dp(2),accent);v.setBackground(d);}else v.setBackground(bg(CARD,10));});tile.setOnClickListener(v->navigateTo(item[2]));homeRailFocusCards.add(tile);prevCategory=tile;ci++;}
-        addHomeWorldRegions(0xFF3B9CFF);
+        ArrayList<MediaEntry> favs=getHomeFavoriteEntries(8);addHomeRail("TES FAVORIS  /  À RETROUVER",favs,lime);
+        ArrayList<MediaEntry> history=getHomeHistoryEntries(8);addHomeRail("REPRENDRE LA LECTURE",history,orange);
+        ArrayList<View> previousHomeCards=new ArrayList<>(homeRailFocusCards);
+        TextView explorerHeading=text("EXPLORER PAR UNIVERS",10,blue,true);explorerHeading.setLetterSpacing(0.13f);explorerHeading.setPadding(dp(2),dp(5),0,0);
+        LinearLayout.LayoutParams ehp=new LinearLayout.LayoutParams(-1,dp(30));ehp.topMargin=dp(8);list.addView(explorerHeading,ehp);homeRailFocusCards.clear();
+        HorizontalScrollView categoryScroll=new HorizontalScrollView(this);categoryScroll.setHorizontalScrollBarEnabled(false);LinearLayout categoryRow=row();categoryScroll.addView(categoryRow);list.addView(categoryScroll,new LinearLayout.LayoutParams(-1,dp(78)));
+        String[][] quick=homeQuickCategories();View prevCategory=null;int ci=0;Set<String> selectedCategories=getHomeCategories();
+        for(String[] item:quick){if(!selectedCategories.contains(item[2]))continue;int accent=(ci%3==0)?orange:(ci%3==1)?lime:blue;
+            LinearLayout tile=column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER);tile.setBackground(bg(0xFF141F30,10));tile.setFocusable(true);tile.setClickable(true);
+            if(prevCategory==null){if(!previousHomeCards.isEmpty()){for(View previousCard:previousHomeCards)previousCard.setNextFocusDownId(tile.getId());tile.setNextFocusUpId(previousHomeCards.get(0).getId());}}
+            else{prevCategory.setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(prevCategory.getId());}
+            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp(108),dp(70));tp.rightMargin=dp(8);categoryRow.addView(tile,tp);
+            TextView icon=text(item[0],21,accent,true);icon.setGravity(Gravity.CENTER);tile.addView(icon,new LinearLayout.LayoutParams(-1,dp(36)));
+            TextView label=text(item[1],8,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(2);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(27)));
+            tile.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?0xFF202E43:0xFF141F30,10);d.setStroke(dp(focused?2:1),focused?accent:0xFF26364D);v.setBackground(d);});
+            tile.setOnClickListener(v->navigateTo(item[2]));homeRailFocusCards.add(tile);prevCategory=tile;ci++;
+        }
+        addHomeWorldRegions(blue);
     }
 
     private void renderHistory(){
