@@ -1782,7 +1782,7 @@ private boolean matchesAny(String value,String... terms){
             TextView icon=text(actions[i][0],23,accents[i],true);cardTop.addView(icon,new LinearLayout.LayoutParams(dp(40),-1));
             TextView arrow=text("↗",14,muted,true);arrow.setGravity(Gravity.CENTER);cardTop.addView(arrow,new LinearLayout.LayoutParams(0,-1,1f));
             TextView label=text(actions[i][1],10,Color.WHITE,true);label.setLetterSpacing(0.05f);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(22)));
-            tile.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?0xFF202E43:0xFF141F30,11);d.setStroke(dp(focused?2:1),focused?accents[i]:0xFF26364D);v.setBackground(d);v.setScaleX(focused?1.035f:1f);v.setScaleY(focused?1.035f:1f);});
+            final int tileAccent=accents[i];tile.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?0xFF202E43:0xFF141F30,11);d.setStroke(dp(focused?2:1),focused?tileAccent:0xFF26364D);v.setBackground(d);v.setScaleX(focused?1.035f:1f);v.setScaleY(focused?1.035f:1f);});
             final String destination=actions[i][2];tile.setOnClickListener(v->navigateTo(destination));shortcutTiles.add(tile);previous=tile;
         }
         if(firstTile!=null)explore.setNextFocusDownId(firstTile.getId());
