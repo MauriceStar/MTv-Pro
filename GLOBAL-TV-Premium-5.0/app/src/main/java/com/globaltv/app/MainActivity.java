@@ -1771,7 +1771,7 @@ private boolean matchesAny(String value,String... terms){
         bottom.addView(explore,new LinearLayout.LayoutParams(dp(126),dp(34)));explore.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?orange:lime,9);if(focused)d.setStroke(dp(2),Color.WHITE);v.setBackground(d);v.setScaleX(focused?1.04f:1f);v.setScaleY(focused?1.04f:1f);});explore.setOnClickListener(v->navigateTo("TV EN DIRECT"));
         addHomeDateWeather();
         LinearLayout info=row();info.setGravity(Gravity.CENTER_VERTICAL);info.setPadding(dp(10),0,dp(10),0);info.setBackground(bg(0xFF101A2B,10));
-        LinearLayout.LayoutParams infoParams=new LinearLayout.LayoutParams(-1,dp(58));infoParams.bottomMargin=dp(12);list.addView(info,infoParams);
+        LinearLayout.LayoutParams infoParams=new LinearLayout.LayoutParams(-1,dp(78));infoParams.bottomMargin=dp(12);list.addView(info,infoParams);
         LinearLayout network=column();network.setGravity(Gravity.CENTER_VERTICAL);info.addView(network,new LinearLayout.LayoutParams(0,-1,1f));addSignalMeter(network,lime);
         View separator=new View(this);separator.setBackgroundColor(0xFF2C3A50);info.addView(separator,new LinearLayout.LayoutParams(dp(1),dp(34)));
         LinearLayout quickInfo=column();quickInfo.setGravity(Gravity.CENTER_VERTICAL);quickInfo.setPadding(dp(12),0,dp(4),0);info.addView(quickInfo,new LinearLayout.LayoutParams(0,-1,1f));
