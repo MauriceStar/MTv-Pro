@@ -130,14 +130,14 @@ final class CatalogRecyclerAdapter extends RecyclerView.Adapter<CatalogRecyclerA
         root.setPadding(dp(9),dp(9),dp(9),dp(7));
         root.setFocusable(true);
         root.setClickable(true);
-        root.setBackground(background(0xFF17212B,13));
+        root.setBackground(background(0xFF182337,13));
         root.setId(View.generateViewId());
         RecyclerView.LayoutParams params=new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(244));
         params.setMargins(dp(5),dp(5),dp(5),dp(5));
         root.setLayoutParams(params);
 
         FrameLayout artworkFrame=new FrameLayout(context);
-        artworkFrame.setBackground(background(0xFF0D141D,9));
+        artworkFrame.setBackground(background(0xFF0D1525,9));
         root.addView(artworkFrame,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(116)));
         ImageView artwork=new ImageView(context);
         artwork.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -156,7 +156,7 @@ final class CatalogRecyclerAdapter extends RecyclerView.Adapter<CatalogRecyclerA
         root.addView(title,titleParams);
 
         TextView detail=new TextView(context);
-        detail.setTextColor(0xFFAAB7C6);
+        detail.setTextColor(0xFFAAB7C9);
         detail.setTextSize(10);
         detail.setGravity(Gravity.CENTER);
         detail.setMaxLines(2);
@@ -169,16 +169,16 @@ final class CatalogRecyclerAdapter extends RecyclerView.Adapter<CatalogRecyclerA
         favorite.setGravity(Gravity.CENTER);
         favorite.setFocusable(true);
         favorite.setClickable(true);
-        favorite.setBackground(background(0xFF202B37,8));
+        favorite.setBackground(background(0xFF25354E,8));
         favorite.setContentDescription("Ajouter aux favoris. Maintenir pour choisir une playlist.");
         TextView playlist=new TextView(context);
         playlist.setText("＋");
-        playlist.setTextColor(0xFFFFC84A);
+        playlist.setTextColor(0xFFFFC928);
         playlist.setTextSize(18);
         playlist.setGravity(Gravity.CENTER);
         playlist.setFocusable(true);
         playlist.setClickable(true);
-        playlist.setBackground(background(0xFF202B37,8));
+        playlist.setBackground(background(0xFF25354E,8));
         playlist.setContentDescription("Ajouter cette chaîne à une playlist personnalisée");
         LinearLayout actions=new LinearLayout(context);
         actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -207,13 +207,13 @@ final class CatalogRecyclerAdapter extends RecyclerView.Adapter<CatalogRecyclerA
         holder.favorite.setText(saved?"♥":"♡");
         holder.favorite.setContentDescription(saved?"Retirer des favoris":"Ajouter aux favoris. Maintenir pour choisir une playlist.");
         holder.root.setOnFocusChangeListener((v,focused)->{
-            GradientDrawable bg=background(focused?0xFF202B37:0xFF17212B,13);
+            GradientDrawable bg=background(focused?0xFF25354E:0xFF182337,13);
             if(focused)bg.setStroke(dp(2),accent);
             v.setBackground(bg);
             v.animate().scaleX(focused?1.018f:1f).scaleY(focused?1.018f:1f).setDuration(90).start();
         });
         holder.favorite.setOnFocusChangeListener((v,focused)->{
-            GradientDrawable bg=background(focused?accent:0xFF202B37,8);
+            GradientDrawable bg=background(focused?accent:0xFF25354E,8);
             if(focused)bg.setStroke(dp(2),Color.WHITE);
             v.setBackground(bg);
             ((TextView)v).setTextColor(focused?Color.BLACK:accent);
@@ -241,10 +241,10 @@ final class CatalogRecyclerAdapter extends RecyclerView.Adapter<CatalogRecyclerA
             return false;
         });
         holder.playlist.setOnFocusChangeListener((v,focused)->{
-            GradientDrawable bg=background(focused?0xFFFFC84A:0xFF202B37,8);
-            if(focused)bg.setStroke(dp(2),0xFFFF5A36);
+            GradientDrawable bg=background(focused?0xFFFFC928:0xFF25354E,8);
+            if(focused)bg.setStroke(dp(2),0xFF3DDB82);
             v.setBackground(bg);
-            ((TextView)v).setTextColor(focused?Color.BLACK:0xFFFFC84A);
+            ((TextView)v).setTextColor(focused?Color.BLACK:0xFFFFC928);
         });
         holder.playlist.setOnKeyListener((v,keyCode,event)->{
             if(event.getAction()!=KeyEvent.ACTION_DOWN)return false;
@@ -266,10 +266,10 @@ final class CatalogRecyclerAdapter extends RecyclerView.Adapter<CatalogRecyclerA
         });
         holder.favorite.setOnLongClickListener(v->{if(favoriteLongAction!=null&&entry!=null)favoriteLongAction.onLongPress(entry);return true;});
         holder.playlist.setOnClickListener(v->{if(favoriteLongAction!=null&&entry!=null)favoriteLongAction.onLongPress(entry);});
-        holder.artwork.setImageDrawable(background(0xFF0D141D,9));
+        holder.artwork.setImageDrawable(background(0xFF0D1525,9));
         if(entry!=null&&entry.logo!=null&&!entry.logo.isEmpty()){
             Glide.with(holder.artwork).load(entry.logo).override(dp(160),dp(90)).fitCenter().dontAnimate()
-                .placeholder(background(0xFF0D141D,9)).error(background(0xFF0D141D,9)).into(holder.artwork);
+                .placeholder(background(0xFF0D1525,9)).error(background(0xFF0D1525,9)).into(holder.artwork);
         } else {
             Glide.with(holder.artwork).clear(holder.artwork);
         }
