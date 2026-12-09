@@ -1804,7 +1804,7 @@ private boolean matchesAny(String value,String... terms){
             LinearLayout tile=column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER);tile.setBackground(bg(CARD,10));tile.setFocusable(true);tile.setClickable(true);
             if(prevCategory==null){if(!previousHomeCards.isEmpty()){for(View previousCard:previousHomeCards)previousCard.setNextFocusDownId(tile.getId());tile.setNextFocusUpId(previousHomeCards.get(0).getId());}}
             else{prevCategory.setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(prevCategory.getId());}
-            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp(108),dp(appearanceTileHeight(70)));tp.rightMargin=dp(8);categoryRow.addView(tile,tp);
+            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp("panorama".equals(appearanceLayout())?132:108),dp(appearanceTileHeight(70)));tp.rightMargin=dp(8);categoryRow.addView(tile,tp);
             TextView icon=text(item[0],21,accent,true);icon.setGravity(Gravity.CENTER);tile.addView(icon,new LinearLayout.LayoutParams(-1,dp(36)));
             TextView label=text(item[1],8,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(2);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(27)));
             tile.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?PANEL:CARD,10);d.setStroke(dp(focused?2:1),focused?accent:PANEL);v.setBackground(d);});
@@ -2866,7 +2866,7 @@ private boolean matchesAny(String value,String... terms){
         BG=p[0];PANEL=p[1];CARD=p[2];MUTED=p[3];ACCENT=p[4];CYAN=p[5];FOCUS_GOLD=p[6];FOCUS_RED=p[7];
     }
     private String appearanceLayout(){return prefs==null?"grid":prefs.getString("appearance_layout","grid");}
-    private int appearanceHeroHeight(int normal){String layout=appearanceLayout();if("cinema".equals(layout))return 178;if("compact".equals(layout))return 108;if("panorama".equals(layout))return 128;return normal;}
+    private int appearanceHeroHeight(int normal){String layout=appearanceLayout();if("cinema".equals(layout))return 178;if("compact".equals(layout))return 132;if("panorama".equals(layout))return 148;return normal;}
     private int appearanceTileHeight(int normal){String layout=appearanceLayout();if("cinema".equals(layout))return normal+12;if("compact".equals(layout))return Math.max(58,normal-16);if("panorama".equals(layout))return Math.max(62,normal-8);return normal;}
     private int appearanceSectionHeight(int normal){String layout=appearanceLayout();if("compact".equals(layout))return Math.max(58,normal-12);if("cinema".equals(layout))return normal+8;return normal;}
     private void showAppearanceDialog(){
