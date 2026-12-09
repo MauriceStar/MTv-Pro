@@ -1755,64 +1755,17 @@ private boolean matchesAny(String value,String... terms){
         date.setText(new SimpleDateFormat("EEEE d MMMM • HH:mm",Locale.getDefault()).format(new Date()));
         mainHandler.postDelayed(()->clockTick(date),60000L);
     }
+    private int appearanceGridColumns(){String l=appearanceLayout();return ("compact".equals(l)||"command".equals(l)||"panorama".equals(l))?4:(("cinema".equals(l)||"focus".equals(l)||"split".equals(l))?2:3);}
     private void renderHome(){
-        showLinearCatalog();list.removeAllViews();homeRailFocusCards.clear();
-        final int orange=ACCENT,lime=FOCUS_GOLD,blue=CYAN,muted=MUTED;
-        // Hero visuel Neon Arena : contraste fort, lisible à distance et pilotable à la télécommande.
-        LinearLayout hero=column();hero.setPadding(dp(18),dp(13),dp(16),dp(12));
-        GradientDrawable heroBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{PANEL,CARD,BG});
-        heroBg.setCornerRadius(dp(16));heroBg.setStroke(dp(1),ACCENT);hero.setBackground(heroBg);
-        LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(-1,dp(appearanceHeroHeight(146)));heroParams.bottomMargin=dp(9);list.addView(hero,heroParams);
-        TextView heroTitle=text("MTv Pro",27,Color.WHITE,true);heroTitle.setLetterSpacing(0.01f);
-        LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(-1,dp(66));titleParams.topMargin=dp(8);hero.addView(heroTitle,titleParams);
-        LinearLayout bottom=row();bottom.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams bottomParams=new LinearLayout.LayoutParams(-1,dp(38));bottomParams.topMargin=dp(4);hero.addView(bottom,bottomParams);
-        View heroSpacer=new View(this);bottom.addView(heroSpacer,new LinearLayout.LayoutParams(0,1,1f));
-        TextView explore=text("▶",16,Color.BLACK,true);explore.setId(View.generateViewId());explore.setGravity(Gravity.CENTER);explore.setPadding(dp(13),0,dp(13),0);explore.setBackground(bg(lime,9));explore.setFocusable(true);explore.setClickable(true);
-        bottom.addView(explore,new LinearLayout.LayoutParams(dp(48),dp(34)));explore.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?orange:lime,9);if(focused)d.setStroke(dp(2),Color.WHITE);v.setBackground(d);v.setScaleX(focused?1.04f:1f);v.setScaleY(focused?1.04f:1f);});explore.setOnClickListener(v->navigateTo("TV EN DIRECT"));
-        addHomeDateWeather();
-        LinearLayout info=row();info.setGravity(Gravity.CENTER_VERTICAL);info.setPadding(dp(10),0,dp(10),0);info.setBackground(bg(PANEL,10));
-        LinearLayout.LayoutParams infoParams=new LinearLayout.LayoutParams(-1,dp(appearanceSectionHeight(66)));infoParams.bottomMargin=dp(12);list.addView(info,infoParams);
-        LinearLayout network=column();network.setGravity(Gravity.CENTER_VERTICAL);info.addView(network,new LinearLayout.LayoutParams(-1,-1));addSignalMeter(network,lime);
-        if(search!=null)search.setNextFocusDownId(explore.getId());
-        if("compact".equals(appearanceLayout()))info.setVisibility(View.GONE);
-        
-        String[][] actions={{"📡","TV EN DIRECT","TV EN DIRECT", "0xFF287BFF"},{"🎬","FILMS","FILMS","0xFFFF6A00"},{"▤","SÉRIES","SÉRIES","0xFFB5EF00"},{"⚽","SPORTS","SPORTS","0xFF287BFF"},{"♫","MUSIQUE","MUSIQUE","0xFFFF6A00"},{"♡","FAVORIS","FAVORIS","0xFFB5EF00"}};
-        int[] accents={blue,orange,lime,blue,orange,lime};LinearLayout firstRow=row(),secondRow=row(),thirdRow=row();
-        LinearLayout[] rows={firstRow,secondRow,thirdRow};
-        for(int r=0;r<3;r++){LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(appearanceTileHeight(82)+4));if(r>0)rp.topMargin=dp(7);list.addView(rows[r],rp);}
-        View firstTile=null,previous=null;ArrayList<View> shortcutTiles=new ArrayList<>();
-        for(int i=0;i<actions.length;i++){
-            LinearLayout tile=column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(12),dp(7),dp(10),dp(7));tile.setBackground(bg(CARD,11));tile.setFocusable(true);tile.setClickable(true);
-            if(firstTile==null)firstTile=tile;
-            if(i%2==1){rows[i/2].getChildAt(0).setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(rows[i/2].getChildAt(0).getId());}
-            if(i>=2){View above=rows[(i/2)-1].getChildAt(i%2);tile.setNextFocusUpId(above.getId());above.setNextFocusDownId(tile.getId());}
-            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(appearanceTileHeight(82)),1f);tp.rightMargin=(i%2==0)?dp(8):0;rows[i/2].addView(tile,tp);
-            LinearLayout cardTop=row();cardTop.setGravity(Gravity.CENTER_VERTICAL);tile.addView(cardTop,new LinearLayout.LayoutParams(-1,dp(37)));
-            TextView icon=text(actions[i][0],23,accents[i],true);cardTop.addView(icon,new LinearLayout.LayoutParams(dp(40),-1));
-            
-            TextView label=text(actions[i][1],10,Color.WHITE,true);label.setLetterSpacing(0.05f);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(22)));
-            final int tileAccent=accents[i];tile.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?PANEL:CARD,11);d.setStroke(dp(focused?2:1),focused?tileAccent:PANEL);v.setBackground(d);v.setScaleX(focused?1.035f:1f);v.setScaleY(focused?1.035f:1f);});
-            final String destination=actions[i][2];tile.setOnClickListener(v->navigateTo(destination));shortcutTiles.add(tile);previous=tile;
-        }
-        if(firstTile!=null)explore.setNextFocusDownId(firstTile.getId());
-        homeRailFocusCards.clear();homeRailFocusCards.addAll(shortcutTiles);
-        ArrayList<MediaEntry> favs=getHomeFavoriteEntries(8);addHomeRail("FAVORIS",favs,lime);
-        ArrayList<MediaEntry> history=getHomeHistoryEntries(8);addHomeRail("REPRENDRE",history,orange);
-        ArrayList<View> previousHomeCards=new ArrayList<>(homeRailFocusCards);
-        homeRailFocusCards.clear();
-        HorizontalScrollView categoryScroll=new HorizontalScrollView(this);categoryScroll.setHorizontalScrollBarEnabled(false);LinearLayout categoryRow=row();categoryScroll.addView(categoryRow);list.addView(categoryScroll,new LinearLayout.LayoutParams(-1,dp(78)));
-        String[][] quick=homeQuickCategories();View prevCategory=null;int ci=0;Set<String> selectedCategories=getHomeCategories();
-        for(String[] item:quick){if(!selectedCategories.contains(item[2]))continue;int accent=(ci%3==0)?orange:(ci%3==1)?lime:blue;
-            LinearLayout tile=column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER);tile.setBackground(bg(CARD,10));tile.setFocusable(true);tile.setClickable(true);
-            if(prevCategory==null){if(!previousHomeCards.isEmpty()){for(View previousCard:previousHomeCards)previousCard.setNextFocusDownId(tile.getId());tile.setNextFocusUpId(previousHomeCards.get(0).getId());}}
-            else{prevCategory.setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(prevCategory.getId());}
-            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp("panorama".equals(appearanceLayout())?132:108),dp(appearanceTileHeight(70)));tp.rightMargin=dp(8);categoryRow.addView(tile,tp);
-            TextView icon=text(item[0],21,accent,true);icon.setGravity(Gravity.CENTER);tile.addView(icon,new LinearLayout.LayoutParams(-1,dp(36)));
-            TextView label=text(item[1],8,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(2);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(27)));
-            tile.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?PANEL:CARD,10);d.setStroke(dp(focused?2:1),focused?accent:PANEL);v.setBackground(d);});
-            tile.setOnClickListener(v->navigateTo(item[2]));homeRailFocusCards.add(tile);prevCategory=tile;ci++;
-        }
-        addHomeWorldRegions(blue);
+        showLinearCatalog();if(list==null)return;list.removeAllViews();homeRailFocusCards.clear();String layout=appearanceLayout();
+        LinearLayout hero=row();hero.setGravity(Gravity.CENTER_VERTICAL);hero.setPadding(dp(16),dp(8),dp(14),dp(8));GradientDrawable hb=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{PANEL,CARD,BG});hb.setCornerRadius(dp(15));hb.setStroke(dp(1),ACCENT);hero.setBackground(hb);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(("cinema".equals(layout)||"focus".equals(layout))?100:76));hp.bottomMargin=dp(8);list.addView(hero,hp);
+        LinearLayout identity=column();identity.setGravity(Gravity.CENTER_VERTICAL);hero.addView(identity,new LinearLayout.LayoutParams(0,-1,1f));identity.addView(text("MTv Pro",23,Color.WHITE,true));identity.addView(text("Télévision • Films • Séries • Découverte",10,MUTED,false));
+        TextView play=text("▶",16,Color.BLACK,true);play.setGravity(Gravity.CENTER);play.setBackground(bg(FOCUS_GOLD,9));play.setFocusable(true);play.setClickable(true);hero.addView(play,new LinearLayout.LayoutParams(dp(44),dp(38)));play.setOnClickListener(v->navigateTo("TV EN DIRECT"));
+        LinearLayout strip=row();strip.setGravity(Gravity.CENTER_VERTICAL);strip.setPadding(dp(11),0,dp(11),0);strip.setBackground(bg(PANEL,10));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(42));sp.bottomMargin=dp(9);list.addView(strip,sp);TextView date=text("",10,Color.WHITE,true);strip.addView(date,new LinearLayout.LayoutParams(0,-1,1f));TextView weather=text(homeWeatherCachedText,11,FOCUS_GOLD,true);weather.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);weather.setSingleLine(true);strip.addView(weather,new LinearLayout.LayoutParams(-2,-1));strip.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){clockTick(date);refreshHomeWeather(weather);}public void onViewDetachedFromWindow(View v){}});refreshHomeWeather(weather);
+        String[][] items={{"📡","TV EN DIRECT","TV EN DIRECT"},{"🎬","FILMS","FILMS"},{"▤","SÉRIES","SÉRIES"},{"📻","RADIO","RADIO"},{"⚽","SPORTS","SPORTS"},{"♫","MUSIQUE","MUSIQUE"},{"🎥","CINÉMA","CINÉMA"},{"🎭","DIVERTISSEMENT","DIVERTISSEMENT"},{"📚","DOCUMENTAIRE","DOCUMENTAIRE"},{"🧒","JEUNESSE","JEUNESSE"},{"💃","NOVELAS","NOVELAS"},{"♡","FAVORIS","FAVORIS"}};
+        int cols=appearanceGridColumns(),h=("cinema".equals(layout)||"focus".equals(layout))?92:("compact".equals(layout)||"command".equals(layout))?62:("panorama".equals(layout)||"horizon".equals(layout))?70:78,gap=("compact".equals(layout)||"command".equals(layout))?5:8;LinearLayout line=null;View prev=null;ArrayList<View> tiles=new ArrayList<>();
+        for(int i=0;i<items.length;i++){if(i%cols==0){line=row();LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(h));if(i>0)rp.topMargin=dp(gap);list.addView(line,rp);prev=null;}final String target=items[i][2];LinearLayout tile=column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(9),dp(5),dp(7),dp(5));tile.setBackground(bg(CARD,12));tile.setFocusable(true);tile.setClickable(true);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(h),1f);if(i%cols!=cols-1)tp.rightMargin=dp(gap);line.addView(tile,tp);if(prev!=null){prev.setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(prev.getId());}if(i>=cols){View above=tiles.get(i-cols);tile.setNextFocusUpId(above.getId());above.setNextFocusDownId(tile.getId());}LinearLayout top=row();top.setGravity(Gravity.CENTER_VERTICAL);tile.addView(top,new LinearLayout.LayoutParams(-1,dp(h-25)));TextView glyph=text(items[i][0],h<70?18:22,ACCENT,true);glyph.setGravity(Gravity.CENTER);top.addView(glyph,new LinearLayout.LayoutParams(dp(34),-1));TextView label=text(items[i][1],h<70?9:10,Color.WHITE,true);label.setMaxLines(1);label.setEllipsize(android.text.TextUtils.TruncateAt.END);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(21)));tile.setOnFocusChangeListener((v,focus)->{GradientDrawable d=bg(focus?PANEL:CARD,12);d.setStroke(dp(focus?2:1),focus?FOCUS_GOLD:PANEL);v.setBackground(d);});tile.setOnClickListener(v->{if("FAVORIS".equals(target)&&favorites.isEmpty()){Toast.makeText(this,"Ajoute d’abord des chaînes à tes favoris.",Toast.LENGTH_SHORT).show();return;}navigateTo(target);});tiles.add(tile);homeRailFocusCards.add(tile);prev=tile;}
+        ArrayList<MediaEntry> recent=getHomeHistoryEntries(6);if(!recent.isEmpty())addHomeRail("REPRENDRE LA LECTURE",recent,ACCENT);
     }
 
     private void renderHistory(){
@@ -2848,8 +2801,8 @@ private boolean matchesAny(String value,String... terms){
                 ed.apply();renderList();
             }).show();
     }
-    private static final String[] APPEARANCE_THEME_IDS={"obsidian","neon","cyber","arctic","matrix","solar","crimson","titanium","ocean","aurora"};
-    private static final String[] APPEARANCE_THEME_NAMES={"Obsidienne Or","Neon Arena","Cyber Pulse","Arctic Pulse","Emerald Matrix","Solar Flare","Crimson Edge","Titanium","Oceanic Deep","Aurora X"};
+    private static final String[] APPEARANCE_THEME_IDS={"obsidian","neon","cyber","arctic","matrix","solar","crimson","titanium","ocean","aurora","violet","ruby","ice","copper","stealth","toxic","sakura","midnight","sapphire","platinum"};
+    private static final String[] APPEARANCE_THEME_NAMES={"Obsidienne Or","Neon Arena","Cyber Pulse","Arctic Pulse","Emerald Matrix","Solar Flare","Crimson Edge","Titanium","Oceanic Deep","Aurora X","Violet Nova","Ruby Storm","Glacier","Copper Luxe","Stealth Black","Toxic Reactor","Sakura","Midnight Blue","Sapphire Glow","Platinum"};
     private static final int[][] APPEARANCE_PALETTES={
         {0xFF080706,0xFF17130F,0xFF241C15,0xFFB5A18B,0xFFB98532,0xFFE3B45B,0xFFFFC84A,0xFFFF5A36},
         {0xFF090D16,0xFF101827,0xFF172337,0xFF9EACC0,0xFFFF6A00,0xFF287BFF,0xFFB5EF00,0xFFFF6A00},
@@ -2860,7 +2813,16 @@ private boolean matchesAny(String value,String... terms){
         {0xFF16090D,0xFF2B111B,0xFF3A1A26,0xFFD0AAB4,0xFFFF355E,0xFFFF6B81,0xFFFF9AAE,0xFFAF173A},
         {0xFF0B1017,0xFF1A2430,0xFF263442,0xFFB7C2CE,0xFFD5E1EC,0xFF78A8D8,0xFFFFFFFF,0xFF526D89},
         {0xFF06131A,0xFF0D2630,0xFF143843,0xFFA5C4C9,0xFF00C2A8,0xFF3C9DB7,0xFF72F5D7,0xFF147F82},
-        {0xFF0A0D1C,0xFF171D38,0xFF222C4C,0xFFB7C0E8,0xFF8A7CFF,0xFF39D7FF,0xFFBDFF73,0xFF6255C8}
+        {0xFF0A0D1C,0xFF171D38,0xFF222C4C,0xFFB7C0E8,0xFF8A7CFF,0xFF39D7FF,0xFFBDFF73,0xFF6255C8},
+        {0xFF10091C,0xFF211332,0xFF302047,0xFFC6B1E8,0xFFB46CFF,0xFFE2A8FF,0xFFF2D4FF,0xFF7136A8},
+        {0xFF19070D,0xFF2B101B,0xFF401A29,0xFFE0B5C2,0xFFFF315B,0xFFFF7A91,0xFFFFB6C5,0xFFB51E42},
+        {0xFF07141B,0xFF102B38,0xFF1A3B4B,0xFFB3CFD8,0xFF48C8E8,0xFF8BE4F5,0xFFD5FAFF,0xFF287E9B},
+        {0xFF160D08,0xFF2C1A10,0xFF422719,0xFFD7B99F,0xFFD88745,0xFFFFB36B,0xFFFFD4A6,0xFF995323},
+        {0xFF05080C,0xFF10151D,0xFF1B2430,0xFF9BA8B8,0xFF778899,0xFFB8C5D4,0xFFEAF2FA,0xFF526273},
+        {0xFF07140C,0xFF112819,0xFF1D3A27,0xFFB2D4B8,0xFF9BE33D,0xFFC5FF70,0xFFE5FFB8,0xFF5E9C20},
+        {0xFF190B18,0xFF2C1428,0xFF402039,0xFFE1B9D7,0xFFEC78B7,0xFFFFB0D8,0xFFFFD8EA,0xFFB44380},
+        {0xFF080D1C,0xFF111D38,0xFF1A2B4B,0xFFB1C5E5,0xFF527FE8,0xFF7FA9FF,0xFFD0E1FF,0xFF3154A8},
+        {0xFF111316,0xFF20262B,0xFF303A42,0xFFC0CBD2,0xFFB7C5CF,0xFFE3EDF3,0xFFFFFFFF,0xFF687985}
     };
     private void applySavedAppearanceTheme(){
         String fallback=APP_DEFAULT_THEME;
@@ -2893,8 +2855,8 @@ private boolean matchesAny(String value,String... terms){
         }).setNegativeButton("Annuler",null).show();
     }
     private void showAppearanceLayoutPicker(){
-        final String[] ids={"grid","cinema","compact","panorama"};
-        final String[] labels={"Grille équilibrée","Cinéma immersif","Compact","Panorama"};
+        final String[] ids={"mosaic","command","compact","cinema","horizon","split","gallery","focus","panorama","cards"};
+        final String[] labels={"Mosaïque premium","Centre de commande","Compact intelligent","Cinéma immersif","Horizon panoramique","Double colonne","Galerie élégante","Focus grand format","Panorama dynamique","Cartes essentielles"};
         String selected=appearanceLayout();int checked=0;
         for(int i=0;i<ids.length;i++)if(ids[i].equals(selected)){checked=i;break;}
         new AlertDialog.Builder(this).setTitle("Disposition de l’accueil").setSingleChoiceItems(labels,checked,(dialog,which)->{
@@ -2902,7 +2864,7 @@ private boolean matchesAny(String value,String... terms){
             dialog.dismiss();recreate();
         }).setNegativeButton("Annuler",null).show();
     }
-    private void showSettings(){String[] options={"Changer de profil (Adulte / Enfant)","Ajouter une playlist M3U","Gérer les playlists M3U","Connexion Xtream Codes","Configurer le guide TV (XMLTV)","Définir / modifier le code parental","Effacer l’historique et les reprises","MTv AutoPilot • Automatisation","MTv Smart Repair • Diagnostic","Apparence et thèmes"};new AlertDialog.Builder(this).setTitle("MTv Pro • Paramètres").setItems(options,(d,w)->{if(w==options.length-1){showAppearanceDialog();return;}if(w==0)showProfileDialog();else if(w==5)showPinDialog();else runAdultSettingsAction(()->{if(w==1)showM3uDialog();else if(w==2)showPlaylistManager();else if(w==3)showXtreamDialog();else if(w==4)showEpgDialog();else if(w==6)showClearHistoryDialog();else if(w==7)showAutoPilotDialog();else if(w==8)showSmartRepairDialog();});}).show();}
+    private void showSettings(){String[] options={"Apparence et thèmes","Changer de profil (Adulte / Enfant)","Ajouter une playlist M3U","Gérer les playlists M3U","Connexion Xtream Codes","Configurer le guide TV (XMLTV)","Définir / modifier le code parental","Effacer l’historique et les reprises","MTv AutoPilot • Automatisation","MTv Smart Repair • Diagnostic"};new AlertDialog.Builder(this).setTitle("MTv Pro • Paramètres").setItems(options,(d,w)->{if(w==0){showAppearanceDialog();return;}if(w==1)showProfileDialog();else if(w==6)showPinDialog();else runAdultSettingsAction(()->{if(w==2)showM3uDialog();else if(w==3)showPlaylistManager();else if(w==4)showXtreamDialog();else if(w==5)showEpgDialog();else if(w==7)showClearHistoryDialog();else if(w==8)showAutoPilotDialog();else if(w==9)showSmartRepairDialog();});}).show();}
     private String buildSmartRepairExport(){
         return "MTv Smart Repair • Rapport de diagnostic\n\n"
             +PlaybackDiagnostics.buildReport(this)+"\n\n"+PerformanceDiagnostics.buildReport(this)+"\n\n"+AutoPilotAdvisor.buildReport(this)
