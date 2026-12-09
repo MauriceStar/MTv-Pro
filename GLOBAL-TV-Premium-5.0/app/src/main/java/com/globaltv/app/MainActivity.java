@@ -1761,7 +1761,7 @@ private boolean matchesAny(String value,String... terms){
         GradientDrawable heroBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{PANEL,CARD,BG});
         heroBg.setCornerRadius(dp(16));heroBg.setStroke(dp(1),ACCENT);hero.setBackground(heroBg);
         LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(-1,dp(appearanceHeroHeight(146)));heroParams.bottomMargin=dp(9);list.addView(hero,heroParams);
-        TextView heroTitle=text("TON UNIVERS.\nTON RYTHME.",23,Color.WHITE,true);heroTitle.setLineSpacing(0,0.92f);heroTitle.setLetterSpacing(0.015f);
+        TextView heroTitle=text("MTv Pro",27,Color.WHITE,true);heroTitle.setLetterSpacing(0.01f);
         LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(-1,dp(66));titleParams.topMargin=dp(8);hero.addView(heroTitle,titleParams);
         LinearLayout bottom=row();bottom.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams bottomParams=new LinearLayout.LayoutParams(-1,dp(38));bottomParams.topMargin=dp(4);hero.addView(bottom,bottomParams);
         View heroSpacer=new View(this);bottom.addView(heroSpacer,new LinearLayout.LayoutParams(0,1,1f));
@@ -1772,10 +1772,9 @@ private boolean matchesAny(String value,String... terms){
         LinearLayout.LayoutParams infoParams=new LinearLayout.LayoutParams(-1,dp(appearanceSectionHeight(66)));infoParams.bottomMargin=dp(12);list.addView(info,infoParams);
         LinearLayout network=column();network.setGravity(Gravity.CENTER_VERTICAL);info.addView(network,new LinearLayout.LayoutParams(0,-1,1f));addSignalMeter(network,lime);
         View separator=new View(this);separator.setBackgroundColor(0xFF2C3A50);info.addView(separator,new LinearLayout.LayoutParams(dp(1),dp(34)));
-        LinearLayout quickInfo=column();quickInfo.setGravity(Gravity.CENTER_VERTICAL);quickInfo.setPadding(dp(12),0,dp(4),0);info.addView(quickInfo,new LinearLayout.LayoutParams(0,-1,1f));
-        TextView quickTitle=text("ACCÈS RAPIDE",9,orange,true);quickInfo.addView(quickTitle,new LinearLayout.LayoutParams(-1,dp(18)));
-        TextView quickSub=text("Utilise les cartes ou la barre latérale",9,muted,false);quickInfo.addView(quickSub,new LinearLayout.LayoutParams(-1,dp(18)));
+        
         if(search!=null)search.setNextFocusDownId(explore.getId());
+        if("compact".equals(appearanceLayout()))info.setVisibility(View.GONE);
         
         String[][] actions={{"📡","TV EN DIRECT","TV EN DIRECT", "0xFF287BFF"},{"🎬","FILMS","FILMS","0xFFFF6A00"},{"▤","SÉRIES","SÉRIES","0xFFB5EF00"},{"⚽","SPORTS","SPORTS","0xFF287BFF"},{"♫","MUSIQUE","MUSIQUE","0xFFFF6A00"},{"♡","FAVORIS","FAVORIS","0xFFB5EF00"}};
         int[] accents={blue,orange,lime,blue,orange,lime};LinearLayout firstRow=row(),secondRow=row(),thirdRow=row();
@@ -1798,10 +1797,9 @@ private boolean matchesAny(String value,String... terms){
         if(firstTile!=null)explore.setNextFocusDownId(firstTile.getId());
         homeRailFocusCards.clear();homeRailFocusCards.addAll(shortcutTiles);
         ArrayList<MediaEntry> favs=getHomeFavoriteEntries(8);addHomeRail("FAVORIS",favs,lime);
-        ArrayList<MediaEntry> history=getHomeHistoryEntries(8);addHomeRail("REPRENDRE LA LECTURE",history,orange);
+        ArrayList<MediaEntry> history=getHomeHistoryEntries(8);addHomeRail("REPRENDRE",history,orange);
         ArrayList<View> previousHomeCards=new ArrayList<>(homeRailFocusCards);
-        TextView explorerHeading=text("EXPLORER PAR UNIVERS",10,blue,true);explorerHeading.setLetterSpacing(0.13f);explorerHeading.setPadding(dp(2),dp(5),0,0);
-        LinearLayout.LayoutParams ehp=new LinearLayout.LayoutParams(-1,dp(30));ehp.topMargin=dp(8);list.addView(explorerHeading,ehp);homeRailFocusCards.clear();
+        homeRailFocusCards.clear();
         HorizontalScrollView categoryScroll=new HorizontalScrollView(this);categoryScroll.setHorizontalScrollBarEnabled(false);LinearLayout categoryRow=row();categoryScroll.addView(categoryRow);list.addView(categoryScroll,new LinearLayout.LayoutParams(-1,dp(78)));
         String[][] quick=homeQuickCategories();View prevCategory=null;int ci=0;Set<String> selectedCategories=getHomeCategories();
         for(String[] item:quick){if(!selectedCategories.contains(item[2]))continue;int accent=(ci%3==0)?orange:(ci%3==1)?lime:blue;
