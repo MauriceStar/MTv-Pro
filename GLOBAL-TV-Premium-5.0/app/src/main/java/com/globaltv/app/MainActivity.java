@@ -1755,17 +1755,17 @@ private boolean matchesAny(String value,String... terms){
     }
     private void renderHome(){
         showLinearCatalog();list.removeAllViews();homeRailFocusCards.clear();
-        final int orange=0xFFFF6A00,lime=0xFFB5EF00,blue=0xFF287BFF,muted=0xFF9EACC0;
+        final int orange=ACCENT,lime=FOCUS_GOLD,blue=CYAN,muted=MUTED;
         // Hero visuel Neon Arena : contraste fort, lisible à distance et pilotable à la télécommande.
         LinearLayout hero=column();hero.setPadding(dp(18),dp(13),dp(16),dp(12));
-        GradientDrawable heroBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xFF111827,0xFF18243A,0xFF101827});
-        heroBg.setCornerRadius(dp(16));heroBg.setStroke(dp(1),0xFF293B55);hero.setBackground(heroBg);
+        GradientDrawable heroBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{PANEL,CARD,BG});
+        heroBg.setCornerRadius(dp(16));heroBg.setStroke(dp(1),ACCENT);hero.setBackground(heroBg);
         LinearLayout.LayoutParams heroParams=new LinearLayout.LayoutParams(-1,dp(appearanceHeroHeight(146)));heroParams.bottomMargin=dp(9);list.addView(hero,heroParams);
         TextView heroTitle=text("TON UNIVERS.\nTON RYTHME.",23,Color.WHITE,true);heroTitle.setLineSpacing(0,0.92f);heroTitle.setLetterSpacing(0.015f);
         LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(-1,dp(66));titleParams.topMargin=dp(8);hero.addView(heroTitle,titleParams);
         LinearLayout bottom=row();bottom.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams bottomParams=new LinearLayout.LayoutParams(-1,dp(38));bottomParams.topMargin=dp(4);hero.addView(bottom,bottomParams);
         View heroSpacer=new View(this);bottom.addView(heroSpacer,new LinearLayout.LayoutParams(0,1,1f));
-        TextView explore=text("▶",16,0xFF10150B,true);explore.setId(View.generateViewId());explore.setGravity(Gravity.CENTER);explore.setPadding(dp(13),0,dp(13),0);explore.setBackground(bg(lime,9));explore.setFocusable(true);explore.setClickable(true);
+        TextView explore=text("▶",16,Color.BLACK,true);explore.setId(View.generateViewId());explore.setGravity(Gravity.CENTER);explore.setPadding(dp(13),0,dp(13),0);explore.setBackground(bg(lime,9));explore.setFocusable(true);explore.setClickable(true);
         bottom.addView(explore,new LinearLayout.LayoutParams(dp(48),dp(34)));explore.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?orange:lime,9);if(focused)d.setStroke(dp(2),Color.WHITE);v.setBackground(d);v.setScaleX(focused?1.04f:1f);v.setScaleY(focused?1.04f:1f);});explore.setOnClickListener(v->navigateTo("TV EN DIRECT"));
         addHomeDateWeather();
         LinearLayout info=row();info.setGravity(Gravity.CENTER_VERTICAL);info.setPadding(dp(10),0,dp(10),0);info.setBackground(bg(PANEL,10));
@@ -1783,7 +1783,7 @@ private boolean matchesAny(String value,String... terms){
         for(int r=0;r<3;r++){LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(appearanceTileHeight(82)+4));if(r>0)rp.topMargin=dp(7);list.addView(rows[r],rp);}
         View firstTile=null,previous=null;ArrayList<View> shortcutTiles=new ArrayList<>();
         for(int i=0;i<actions.length;i++){
-            LinearLayout tile=column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(12),dp(7),dp(10),dp(7));tile.setBackground(bg(0xFF141F30,11));tile.setFocusable(true);tile.setClickable(true);
+            LinearLayout tile=column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(12),dp(7),dp(10),dp(7));tile.setBackground(bg(CARD,11));tile.setFocusable(true);tile.setClickable(true);
             if(firstTile==null)firstTile=tile;
             if(i%2==1){rows[i/2].getChildAt(0).setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(rows[i/2].getChildAt(0).getId());}
             if(i>=2){View above=rows[(i/2)-1].getChildAt(i%2);tile.setNextFocusUpId(above.getId());above.setNextFocusDownId(tile.getId());}
@@ -1792,7 +1792,7 @@ private boolean matchesAny(String value,String... terms){
             TextView icon=text(actions[i][0],23,accents[i],true);cardTop.addView(icon,new LinearLayout.LayoutParams(dp(40),-1));
             
             TextView label=text(actions[i][1],10,Color.WHITE,true);label.setLetterSpacing(0.05f);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(22)));
-            final int tileAccent=accents[i];tile.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?0xFF202E43:0xFF141F30,11);d.setStroke(dp(focused?2:1),focused?tileAccent:0xFF26364D);v.setBackground(d);v.setScaleX(focused?1.035f:1f);v.setScaleY(focused?1.035f:1f);});
+            final int tileAccent=accents[i];tile.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?PANEL:CARD,11);d.setStroke(dp(focused?2:1),focused?tileAccent:PANEL);v.setBackground(d);v.setScaleX(focused?1.035f:1f);v.setScaleY(focused?1.035f:1f);});
             final String destination=actions[i][2];tile.setOnClickListener(v->navigateTo(destination));shortcutTiles.add(tile);previous=tile;
         }
         if(firstTile!=null)explore.setNextFocusDownId(firstTile.getId());
@@ -1805,13 +1805,13 @@ private boolean matchesAny(String value,String... terms){
         HorizontalScrollView categoryScroll=new HorizontalScrollView(this);categoryScroll.setHorizontalScrollBarEnabled(false);LinearLayout categoryRow=row();categoryScroll.addView(categoryRow);list.addView(categoryScroll,new LinearLayout.LayoutParams(-1,dp(78)));
         String[][] quick=homeQuickCategories();View prevCategory=null;int ci=0;Set<String> selectedCategories=getHomeCategories();
         for(String[] item:quick){if(!selectedCategories.contains(item[2]))continue;int accent=(ci%3==0)?orange:(ci%3==1)?lime:blue;
-            LinearLayout tile=column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER);tile.setBackground(bg(0xFF141F30,10));tile.setFocusable(true);tile.setClickable(true);
+            LinearLayout tile=column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER);tile.setBackground(bg(CARD,10));tile.setFocusable(true);tile.setClickable(true);
             if(prevCategory==null){if(!previousHomeCards.isEmpty()){for(View previousCard:previousHomeCards)previousCard.setNextFocusDownId(tile.getId());tile.setNextFocusUpId(previousHomeCards.get(0).getId());}}
             else{prevCategory.setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(prevCategory.getId());}
             LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(dp(108),dp(appearanceTileHeight(70)));tp.rightMargin=dp(8);categoryRow.addView(tile,tp);
             TextView icon=text(item[0],21,accent,true);icon.setGravity(Gravity.CENTER);tile.addView(icon,new LinearLayout.LayoutParams(-1,dp(36)));
             TextView label=text(item[1],8,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(2);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(27)));
-            tile.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?0xFF202E43:0xFF141F30,10);d.setStroke(dp(focused?2:1),focused?accent:0xFF26364D);v.setBackground(d);});
+            tile.setOnFocusChangeListener((v,focused)->{GradientDrawable d=bg(focused?PANEL:CARD,10);d.setStroke(dp(focused?2:1),focused?accent:PANEL);v.setBackground(d);});
             tile.setOnClickListener(v->navigateTo(item[2]));homeRailFocusCards.add(tile);prevCategory=tile;ci++;
         }
         addHomeWorldRegions(blue);
