@@ -1755,7 +1755,7 @@ private boolean matchesAny(String value,String... terms){
         date.setText(new SimpleDateFormat("EEEE d MMMM • HH:mm",Locale.getDefault()).format(new Date()));
         mainHandler.postDelayed(()->clockTick(date),60000L);
     }
-    private int appearanceGridColumns(){switch(appearanceLayout()){case "command":case "horizon":case "cards":return 4;case "compact":case "panorama":return 5;case "cinema":case "split":case "focus":return 2;case "gallery":return 3;default:return 3;}}
+    private int appearanceGridColumns(){int desired;switch(appearanceLayout()){case "command":case "horizon":case "cards":desired=4;break;case "compact":case "panorama":desired=5;break;case "cinema":case "split":case "focus":desired=2;break;case "gallery":desired=3;break;default:desired=3;}float widthDp=getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density;int safeMaximum=widthDp<600f?2:(widthDp<900f?3:5);return Math.max(2,Math.min(desired,safeMaximum));}
     private void renderHome(){
         showLinearCatalog();if(list==null)return;list.removeAllViews();homeRailFocusCards.clear();final String layout=appearanceLayout();
         LinearLayout hero=row();hero.setGravity(Gravity.CENTER_VERTICAL);hero.setPadding(dp(16),dp(8),dp(14),dp(8));GradientDrawable hb=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{PANEL,CARD,BG});hb.setCornerRadius(dp(15));hb.setStroke(dp(1),ACCENT);hero.setBackground(hb);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(appearanceHeroHeight(82)));hp.bottomMargin=dp(8);list.addView(hero,hp);
