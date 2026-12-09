@@ -1770,9 +1770,7 @@ private boolean matchesAny(String value,String... terms){
         addHomeDateWeather();
         LinearLayout info=row();info.setGravity(Gravity.CENTER_VERTICAL);info.setPadding(dp(10),0,dp(10),0);info.setBackground(bg(PANEL,10));
         LinearLayout.LayoutParams infoParams=new LinearLayout.LayoutParams(-1,dp(appearanceSectionHeight(66)));infoParams.bottomMargin=dp(12);list.addView(info,infoParams);
-        LinearLayout network=column();network.setGravity(Gravity.CENTER_VERTICAL);info.addView(network,new LinearLayout.LayoutParams(0,-1,1f));addSignalMeter(network,lime);
-        View separator=new View(this);separator.setBackgroundColor(0xFF2C3A50);info.addView(separator,new LinearLayout.LayoutParams(dp(1),dp(34)));
-        
+        LinearLayout network=column();network.setGravity(Gravity.CENTER_VERTICAL);info.addView(network,new LinearLayout.LayoutParams(-1,-1));addSignalMeter(network,lime);
         if(search!=null)search.setNextFocusDownId(explore.getId());
         if("compact".equals(appearanceLayout()))info.setVisibility(View.GONE);
         
