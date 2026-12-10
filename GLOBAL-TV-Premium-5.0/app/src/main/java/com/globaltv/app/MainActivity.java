@@ -280,6 +280,7 @@ private String[] progressiveSearchTokens=new String[0];
     private WebView mtvWebView;
     private final Set<WebView> webPopupViews=new HashSet<>();
     private String activeWebUrl="";
+    private boolean webRendererRecoveryPending;
     private long webPageLoadStartedAt=0L;
     private long playerPrepareStartedAt=0L,playerBufferingStartedAt=0L;
     private long lastWebBackAt=0L;
@@ -2373,14 +2374,15 @@ private boolean matchesAny(String value,String... terms){
             recordDevicePlaybackSnapshot();savePlaybackPosition();releasePlayer();currentEntry=c;
             androidx.media3.exoplayer.DefaultRenderersFactory renderersFactory=new androidx.media3.exoplayer.DefaultRenderersFactory(getApplicationContext()).setEnableDecoderFallback(true);
             // Limite la mémoire tampon sur les TV Box modestes sans supprimer la marge nécessaire aux flux instables.
+            boolean televisionPlayback=isTelevisionDevice();
             androidx.media3.exoplayer.LoadControl loadControl=new androidx.media3.exoplayer.DefaultLoadControl.Builder()
-                    .setBufferDurationsMs(10000,30000,1000,2500)
-                    .setTargetBufferBytes(16*1024*1024)
+                    .setBufferDurationsMs(televisionPlayback?8000:10000,televisionPlayback?24000:30000,1000,televisionPlayback?1800:2500)
+                    .setTargetBufferBytes(televisionPlayback?8*1024*1024:16*1024*1024)
                     .setPrioritizeTimeOverSizeThresholds(true)
                     .build();
             player=new ExoPlayer.Builder(getApplicationContext(),renderersFactory).setLoadControl(loadControl).build();
             // Sur Android TV, éviter de solliciter inutilement les décodeurs/GPU avec des rendus 4K sur les box dont les capacités sont inconnues.
-            if(isTelevisionDevice())player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setMaxVideoSize(1920,1080).build());
+            if(televisionPlayback)player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setMaxVideoSize(1920,1080).build());
             playerView=new PlayerView(this);playerView.setPlayer(player);playerView.setUseController(true);playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_ZOOM);playerView.setBackgroundColor(Color.BLACK);
             GestureDetector playerGestures=new GestureDetector(this,new GestureDetector.SimpleOnGestureListener(){@Override public boolean onDown(android.view.MotionEvent e){return true;}@Override public boolean onDoubleTap(android.view.MotionEvent e){togglePlayerExpanded();return true;}});playerView.setOnTouchListener((v,event)->{playerGestures.onTouchEvent(event);return false;});
             playerToolbar=column();playerToolbar.setGravity(Gravity.CENTER);playerToolbar.setPadding(0,dp(3),0,dp(3));
@@ -3324,6 +3326,23 @@ private boolean matchesAny(String value,String... terms){
             settings.setSupportZoom(false);settings.setBuiltInZoomControls(false);settings.setDisplayZoomControls(false);
             if(android.os.Build.VERSION.SDK_INT>=23)settings.setOffscreenPreRaster(false);
             mtvWebView.setWebViewClient(new WebViewClient(){
+                @Override public boolean onRenderProcessGone(WebView view,android.webkit.RenderProcessGoneDetail detail){
+                    if(view!=mtvWebView)return true;
+                    final String retryUrl=activeWebUrl;
+                    android.util.Log.e("MTv-WebView","Web renderer exited; recovering current page");
+                    try{if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);view.destroy();}catch(Exception ignored){}
+                    mtvWebView=null;
+                    if(!webRendererRecoveryPending){
+                        webRendererRecoveryPending=true;
+                        mainHandler.postDelayed(()->{
+                            webRendererRecoveryPending=false;
+                            if(!destroyed&&!isFinishing()&&isWebSection(section)&&retryUrl!=null&&retryUrl.equals(activeWebUrl))showSiteWebView(retryUrl);
+                        },900L);
+                    }else{
+                        Toast.makeText(MainActivity.this,"Le moteur de cette page Web s’est arrêté. Réessaie d’ouvrir la rubrique.",Toast.LENGTH_LONG).show();
+                    }
+                    return true;
+                }
                 @Override public boolean shouldOverrideUrlLoading(WebView view,android.webkit.WebResourceRequest request){
                     if(request==null||!request.isForMainFrame())return false;
                     String target=request.getUrl()==null?"":request.getUrl().toString();
