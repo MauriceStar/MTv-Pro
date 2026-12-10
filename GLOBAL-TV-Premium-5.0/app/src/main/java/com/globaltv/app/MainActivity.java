@@ -1792,7 +1792,7 @@ private boolean matchesAny(String value,String... terms){
         LinearLayout line=null;View previous=null;ArrayList<View> tiles=new ArrayList<>();
         for(int i=0;i<items.length;i++){
             if(i%cols==0){line=row();LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(h));if(i>0)rp.topMargin=dp(gap);list.addView(line,rp);previous=null;}
-            final String target=items[i][2];final boolean horizontal="split".equals(layout)||"command".equals(layout)||"horizon".equals(layout);
+            final String target=items[i][2];final boolean horizontal="split".equals(layout)||"command".equals(layout)||"horizon".equals(layout)||"cards".equals(layout)||"compact".equals(layout)||"panorama".equals(layout);
             LinearLayout tile=horizontal?row():column();tile.setId(View.generateViewId());tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(horizontal?7:9),dp(5),dp(7),dp(5));tile.setBackground(bg(CARD,"gallery".equals(layout)?16:12));tile.setFocusable(true);tile.setClickable(true);
             LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(h),1f);if(i%cols!=cols-1)tp.rightMargin=dp(gap);line.addView(tile,tp);
             if(previous!=null){previous.setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(previous.getId());}
