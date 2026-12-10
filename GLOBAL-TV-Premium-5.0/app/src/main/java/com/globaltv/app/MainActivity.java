@@ -1805,7 +1805,14 @@ private boolean matchesAny(String value,String... terms){
         }
         addHomeDateWeather();
         ArrayList<MediaEntry> recent=getHomeHistoryEntries(6);if(!recent.isEmpty())addHomeRail("REPRENDRE LA LECTURE",recent,ACCENT);
-        ArrayList<MediaEntry> favs=getHomeFavoriteEntries(8);if(!favs.isEmpty())addHomeRail("MES FAVORIS",favs,CYAN);
+        ArrayList<MediaEntry> favs=getHomeFavoriteEntries(8);
+        if(!favs.isEmpty())addHomeRail("MES FAVORIS",favs,CYAN);
+        else{
+            TextView favoritesHeading=text("MES FAVORIS",12,CYAN,true);favoritesHeading.setPadding(dp(2),dp(7),dp(2),dp(3));favoritesHeading.setFocusable(false);
+            LinearLayout.LayoutParams fhp=new LinearLayout.LayoutParams(-1,dp(32));fhp.topMargin=dp(6);list.addView(favoritesHeading,fhp);
+            TextView emptyFavorites=text("Tes chaînes favorites apparaîtront ici.",11,MUTED,false);emptyFavorites.setGravity(Gravity.CENTER_VERTICAL);emptyFavorites.setPadding(dp(12),0,dp(12),0);emptyFavorites.setBackground(bg(CARD,10));
+            list.addView(emptyFavorites,new LinearLayout.LayoutParams(-1,dp(42)));
+        }
         addHomeWorldRegions(ACCENT);
     }
 
