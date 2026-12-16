@@ -143,7 +143,9 @@ private String[] progressiveSearchTokens=new String[0];
         if(all==null||prefs==null)return result;
         final Map<String,?> saved=prefs.getAll();
         final Map<String,Integer> counts=new HashMap<>();
+        int scanned=0;
         for(MediaEntry entry:all){
+            if(++scanned>2500)break;
             if(entry==null||entry.url==null||entry.url.isEmpty())continue;
             if(PROFILE_CHILD.equals(activeProfile)&&isAdultEntry(entry))continue;
             Object stored=saved.get("watch_count_"+key(entry.url));
@@ -1843,7 +1845,6 @@ private boolean matchesAny(String value,String... terms){
             tile.setOnClickListener(v->{if("FAVORIS".equals(target)&&favorites.isEmpty()){Toast.makeText(this,"Ajoute d’abord des chaînes à tes favoris.",Toast.LENGTH_SHORT).show();return;}navigateTo(target);});
             tiles.add(tile);homeRailFocusCards.add(tile);previous=tile;
         }
-        addHomeDateWeather();
         ArrayList<MediaEntry> recent=getHomeHistoryEntries(6);if(!recent.isEmpty())addHomeRail("REPRENDRE LA LECTURE",recent,ACCENT);
         ArrayList<MediaEntry> favs=getHomeFavoriteEntries(8);
         if(!favs.isEmpty())addHomeRail("MES FAVORIS",favs,CYAN);
