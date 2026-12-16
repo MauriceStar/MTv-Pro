@@ -53,7 +53,7 @@ public class MainActivity extends AppCompatActivity {
         "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
         "https://raw.githubusercontent.com/reklamalinir/M3U-1/master/m3u%20playlists/3-%20Africa%20African%20Iptv%20Channels.m3u"
     };
-    private static final String APP_DEFAULT_THEME="neon";
+    private static final String APP_DEFAULT_THEME="luxury";
     private int BG=0xFF080706, PANEL=0xFF17130F, CARD=0xFF241C15, MUTED=0xFFB5A18B, ACCENT=0xFFB98532, CYAN=0xFFE3B45B, FOCUS_GOLD=0xFFFFC84A, FOCUS_RED=0xFFFF5A36;
     // Pool borne pour eviter une file de taches sans limite sur les box peu puissantes.
     private final ThreadPoolExecutor io=new ThreadPoolExecutor(2,2,30L,TimeUnit.SECONDS,
@@ -2875,7 +2875,7 @@ private boolean matchesAny(String value,String... terms){
                 ed.apply();renderList();
             }).show();
     }
-    private static final String[] APPEARANCE_THEME_IDS={"obsidian","neon","cyber","arctic","matrix","solar","crimson","titanium","ocean","aurora","violet","ruby","ice","copper","stealth","toxic","sakura","midnight","sapphire","platinum"};
+    private static final String[] APPEARANCE_THEME_IDS={"obsidian","luxury","cyber","arctic","matrix","solar","crimson","titanium","ocean","aurora","violet","ruby","ice","copper","stealth","toxic","sakura","midnight","sapphire","platinum"};
     private static final String[] APPEARANCE_THEME_NAMES={"Obsidienne Or","Luxury Black","Cyber Pulse","Arctic Pulse","Emerald Matrix","Solar Flare","Crimson Edge","Titanium","Oceanic Deep","Aurora X","Violet Nova","Ruby Storm","Glacier","Copper Luxe","Stealth Black","Toxic Reactor","Sakura","Midnight Blue","Sapphire Glow","Platinum"};
     private static final int[][] APPEARANCE_PALETTES={
         {0xFF080706,0xFF17130F,0xFF241C15,0xFFB5A18B,0xFFB98532,0xFFE3B45B,0xFFFFC84A,0xFFFF5A36},
@@ -2902,6 +2902,7 @@ private boolean matchesAny(String value,String... terms){
     private void applySavedAppearanceTheme(){
         String fallback=APP_DEFAULT_THEME;
         String selected=prefs==null?fallback:prefs.getString("appearance_theme",fallback);
+        if("neon".equals(selected))selected="luxury"; // Migration of the former Pro default to Luxury Black.
         int index=0;
         for(int i=0;i<APPEARANCE_THEME_IDS.length;i++)if(APPEARANCE_THEME_IDS[i].equals(selected)){index=i;break;}
         int[] p=APPEARANCE_PALETTES[index];
