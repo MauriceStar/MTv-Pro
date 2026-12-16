@@ -1724,10 +1724,10 @@ private boolean matchesAny(String value,String... terms){
         return "TRÈS FAIBLE";
     }
     private int networkQualityColor(int percent,int accent){
-        if(percent>=60)return 0xFF54D889;
-        if(percent>=40)return 0xFFFFD34E;
-        if(percent>=20)return 0xFFFF983D;
-        return 0xFFFF5555;
+        if(percent>=60)return 0xFFD2B184;
+        if(percent>=35)return 0xFFB88A55;
+        if(percent>=20)return 0xFF9A6946;
+        return 0xFF8C5147;
     }
     private void addSignalMeter(LinearLayout panel,int accent){
         LinearLayout meter=row();meter.setGravity(Gravity.CENTER);panel.addView(meter,new LinearLayout.LayoutParams(-1,dp(48)));
