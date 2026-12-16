@@ -313,6 +313,7 @@ private String[] progressiveSearchTokens=new String[0];
     private boolean videoFreezeRecoveryUsed=false;
     private boolean videoFreezeFailureReported=false;
     private EditText search;
+    private boolean suppressSearchWatcher=false;
     private TextView status,heading,sourceLabel;
     private PlayerView playerView;
     private ExoPlayer player;
@@ -521,6 +522,7 @@ private String[] progressiveSearchTokens=new String[0];
         search.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int st,int c,int a){}
             public void onTextChanged(CharSequence s,int st,int before,int count){
+                if(suppressSearchWatcher)return;
                 if(!assistantApplyingQuery){assistantFrenchOnly=false;assistantSportsOnly=false;assistantAvailableOnly=false;}
                 if(pendingSearch!=null)mainHandler.removeCallbacks(pendingSearch);
                 pendingSearch=()->{if(!destroyed){maxRenderItems=preferredRenderBatchSize();renderList();}};
@@ -653,7 +655,7 @@ private String[] progressiveSearchTokens=new String[0];
  if(webSectionFullscreen)setWebSectionFullscreen(false);
  section=target;refreshAllNavStyles();activeFilter="Tout";maxRenderItems=preferredRenderBatchSize();
  if(pendingSearch!=null){mainHandler.removeCallbacks(pendingSearch);pendingSearch=null;}
- search.setText("");search.setHint("⌕  Rechercher…");updateChips();TextView targetNav=navViews.get(target);if(targetNav!=null)search.setNextFocusLeftId(targetNav.getId());
+ suppressSearchWatcher=true;try{search.setText("");search.setHint("⌕  Rechercher…");search.clearFocus();}finally{suppressSearchWatcher=false;}updateChips();TextView targetNav=navViews.get(target);if(targetNav!=null)search.setNextFocusLeftId(targetNav.getId());
  if(catalogScroll!=null)catalogScroll.scrollTo(0,0);
  if(isWebSection(target)){showSiteWebView(webUrlFor(target));return;}
         hideMtvWebView();
@@ -1727,31 +1729,13 @@ private boolean matchesAny(String value,String... terms){
     private void addSignalMeter(LinearLayout panel,int accent){
         LinearLayout meter=row();meter.setGravity(Gravity.CENTER);panel.addView(meter,new LinearLayout.LayoutParams(-1,dp(48)));
         ArrayList<View> bars=new ArrayList<>();
-        for(int i=0;i<5;i++){
-            View bar=new View(this);LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(dp(7),dp(9+i*5));
-            params.leftMargin=dp(3);params.rightMargin=dp(3);params.gravity=Gravity.CENTER_VERTICAL;meter.addView(bar,params);bars.add(bar);
-        }
+        for(int i=0;i<5;i++){View bar=new View(this);LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(dp(7),dp(9+i*5));params.leftMargin=dp(3);params.rightMargin=dp(3);params.gravity=Gravity.CENTER_VERTICAL;meter.addView(bar,params);bars.add(bar);}
         LinearLayout statusRow=row();statusRow.setGravity(Gravity.CENTER);panel.addView(statusRow,new LinearLayout.LayoutParams(-1,dp(22)));
-        TextView pulse=text("●",9,0xFF54D889,true);statusRow.addView(pulse,new LinearLayout.LayoutParams(dp(13),-1));
-        TextView label=text("MESURE DU RÉSEAU…",8,0xFF9AA4AE,true);label.setGravity(Gravity.CENTER);label.setLetterSpacing(0.02f);
-        statusRow.addView(label,new LinearLayout.LayoutParams(-2,-1));
-        ValueAnimator pulseAnimator=ValueAnimator.ofFloat(0.35f,1f);pulseAnimator.setDuration(850L);pulseAnimator.setRepeatMode(ValueAnimator.REVERSE);pulseAnimator.setRepeatCount(ValueAnimator.INFINITE);
-        pulseAnimator.addUpdateListener(a->pulse.setAlpha((Float)a.getAnimatedValue()));
-        Runnable refresh=new Runnable(){@Override public void run(){
-            if(!panel.isAttachedToWindow())return;
-            boolean connected=isNetworkConnected();int percent=getWifiSignalPercent();
-            int filled=percent>=0?Math.max(1,Math.min(5,(percent+19)/20)):0;
-            int color=percent>=0?networkQualityColor(percent,accent):connected?0xFF8794A5:0xFF65717D;
-            for(int i=0;i<bars.size();i++)bars.get(i).setBackground(bg(i<filled?color:0xFF344052,4));
-            if(!connected){label.setText("HORS LIGNE");pulse.setTextColor(0xFFFF5555);pulseAnimator.cancel();pulse.setAlpha(1f);}
-            else{if(percent>=0)label.setText(networkQualityLabel(percent)+" • "+percent+"%");else label.setText("CONNECTÉ");pulse.setTextColor(0xFF54D889);if(!pulseAnimator.isStarted())pulseAnimator.start();}
-            label.setTextColor(percent>=0?color:connected?0xFFB7C3D4:0xFF9AA4AE);
-            mainHandler.postDelayed(this,10000L);
-        }};
-        panel.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
-            public void onViewAttachedToWindow(View view){mainHandler.removeCallbacks(refresh);refresh.run();}
-            public void onViewDetachedFromWindow(View view){mainHandler.removeCallbacks(refresh);pulseAnimator.cancel();}
-        });
+        TextView pulse=text("●",9,0xFFD2B184,true);statusRow.addView(pulse,new LinearLayout.LayoutParams(dp(13),-1));
+        TextView label=text("MESURE DU RÉSEAU…",8,0xFFC9C0B5,true);label.setGravity(Gravity.CENTER);label.setLetterSpacing(0.02f);statusRow.addView(label,new LinearLayout.LayoutParams(-2,-1));
+        ValueAnimator pulseAnimator=ValueAnimator.ofFloat(0.4f,1f);pulseAnimator.setDuration(1000L);pulseAnimator.setRepeatMode(ValueAnimator.REVERSE);pulseAnimator.setRepeatCount(ValueAnimator.INFINITE);pulseAnimator.addUpdateListener(a->pulse.setAlpha((Float)a.getAnimatedValue()));
+        Runnable refresh=new Runnable(){@Override public void run(){if(!panel.isAttachedToWindow())return;boolean connected=isNetworkConnected();int percent=getWifiSignalPercent();int filled=percent>=0?Math.max(1,Math.min(5,(percent+19)/20)):0;int color=percent>=0?(percent>=60?0xFFD2B184:percent>=35?0xFFB88A55:0xFF9A6946):(connected?0xFFB8A58D:0xFF8C5147);for(int i=0;i<bars.size();i++)bars.get(i).setBackground(bg(i<filled?color:0xFF45413B,4));if(!connected){label.setText("HORS LIGNE");pulse.setTextColor(0xFFB45B50);pulseAnimator.cancel();pulse.setAlpha(1f);}else{label.setText(percent>=0?networkQualityLabel(percent)+" • "+percent+"%":"CONNECTÉ");pulse.setTextColor(0xFFD2B184);if(!pulseAnimator.isStarted())pulseAnimator.start();}label.setTextColor(color);mainHandler.postDelayed(this,10000L);}};
+        panel.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View view){mainHandler.removeCallbacks(refresh);refresh.run();}public void onViewDetachedFromWindow(View view){mainHandler.removeCallbacks(refresh);pulseAnimator.cancel();}});
         if(panel.isAttachedToWindow())refresh.run();
     }
     private String weatherCodeEmoji(int code){
@@ -1811,7 +1795,7 @@ private boolean matchesAny(String value,String... terms){
     }
     private int appearanceGridColumns(){int desired;switch(appearanceLayout()){case "command":case "horizon":case "cards":desired=4;break;case "compact":case "panorama":desired=5;break;case "cinema":case "split":case "focus":desired=2;break;case "gallery":desired=3;break;default:desired=3;}float widthDp=getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density;int safeMaximum=widthDp<600f?2:(widthDp<900f?3:5);return Math.max(2,Math.min(desired,safeMaximum));}
     private void renderHome(){
-        showLinearCatalog();if(list==null)return;list.removeAllViews();homeRailFocusCards.clear();if(chipScroll!=null)chipScroll.setVisibility(View.GONE);
+        showLinearCatalog();if(list==null)return;list.removeAllViews();homeRailFocusCards.clear();if(chipScroll!=null)chipScroll.setVisibility(View.GONE);if(search!=null){suppressSearchWatcher=true;try{search.setText("");search.setHint("⌕  Rechercher…");search.clearFocus();}finally{suppressSearchWatcher=false;}}
         addHomeDateWeather();
         LinearLayout hero=row();hero.setGravity(Gravity.CENTER_VERTICAL);hero.setPadding(dp(22),dp(15),dp(18),dp(15));GradientDrawable hb=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF30271D,0xFF191817,0xFF090A0B});hb.setCornerRadius(dp(22));hb.setStroke(dp(1),0xFF9A7448);hero.setBackground(hb);
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(144));hp.bottomMargin=dp(12);list.addView(hero,hp);
@@ -2961,7 +2945,8 @@ private boolean matchesAny(String value,String... terms){
         card.setOnFocusChangeListener((v,focused)->{GradientDrawable state=bg(focused?0xFF3B3022:0xFF20201E,13);state.setStroke(dp(focused?2:1),focused?0xFFD8B887:0xFF514331);v.setBackground(state);});
         card.setOnClickListener(v->{dialog.dismiss();action.run();});LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(62));p.bottomMargin=dp(7);parent.addView(card,p);
     }
-    private void showSettings(){ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(true);LinearLayout panel=column();panel.setPadding(dp(5),dp(7),dp(5),dp(9));scroll.addView(panel);AlertDialog dialog=new AlertDialog.Builder(this).setTitle("MTv Pro  •  LUXURY BLACK").setView(scroll).setNegativeButton("Fermer",null).create();TextView heading=text("PERSONNALISATION",10,0xFFD8B887,true);heading.setLetterSpacing(.13f);heading.setPadding(dp(3),dp(12),0,dp(7));panel.addView(heading,new LinearLayout.LayoutParams(-1,dp(32)));addSettingsCard(panel,"🎨","Apparence et thèmes","Couleurs et disposition",dialog,()->showAppearanceDialog());addSettingsCard(panel,"👤","Profil","Adulte / Enfant",dialog,()->showProfileDialog());TextView heading=text("SOURCES & PROGRAMMES",10,0xFFD8B887,true);heading.setLetterSpacing(.13f);heading.setPadding(dp(3),dp(12),0,dp(7));panel.addView(heading,new LinearLayout.LayoutParams(-1,dp(32)));addSettingsCard(panel,"＋","Ajouter une playlist","Charger une source M3U",dialog,()->runAdultSettingsAction(()->showM3uDialog()));addSettingsCard(panel,"▤","Gérer les playlists","Sources enregistrées",dialog,()->runAdultSettingsAction(()->showPlaylistManager()));addSettingsCard(panel,"◈","Connexion Xtream","Identifiants fournisseur",dialog,()->runAdultSettingsAction(()->showXtreamDialog()));addSettingsCard(panel,"▦","Guide TV","Programme XMLTV",dialog,()->runAdultSettingsAction(()->showEpgDialog()));TextView heading=text("SÉCURITÉ",10,0xFFD8B887,true);heading.setLetterSpacing(.13f);heading.setPadding(dp(3),dp(12),0,dp(7));panel.addView(heading,new LinearLayout.LayoutParams(-1,dp(32)));addSettingsCard(panel,"⌑","Code parental","Accès et profils",dialog,()->showPinDialog());addSettingsCard(panel,"🛡","Smart AdBlock","Protection Web",dialog,()->showSmartAdBlockDialog());TextView heading=text("INTELLIGENCE",10,0xFFD8B887,true);heading.setLetterSpacing(.13f);heading.setPadding(dp(3),dp(12),0,dp(7));panel.addView(heading,new LinearLayout.LayoutParams(-1,dp(32)));addSettingsCard(panel,"✦","MTv AutoPilot","Automatisation des sources",dialog,()->runAdultSettingsAction(()->showAutoPilotDialog()));addSettingsCard(panel,"⚙","MTv Smart Repair","Diagnostic et stabilité",dialog,()->runAdultSettingsAction(()->showSmartRepairDialog()));TextView heading=text("DONNÉES",10,0xFFD8B887,true);heading.setLetterSpacing(.13f);heading.setPadding(dp(3),dp(12),0,dp(7));panel.addView(heading,new LinearLayout.LayoutParams(-1,dp(32)));addSettingsCard(panel,"◷","Historique","Effacer reprises et historique",dialog,()->runAdultSettingsAction(()->showClearHistoryDialog()));dialog.show();}
+    private void addSettingsHeading(LinearLayout parent,String title){TextView label=text(title,10,0xFFD8B887,true);label.setLetterSpacing(.13f);label.setPadding(dp(3),dp(12),0,dp(7));parent.addView(label,new LinearLayout.LayoutParams(-1,dp(32)));}
+    private void showSettings(){ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(true);LinearLayout panel=column();panel.setPadding(dp(5),dp(7),dp(5),dp(9));scroll.addView(panel);AlertDialog dialog=new AlertDialog.Builder(this).setTitle("MTv Pro  •  LUXURY BLACK").setView(scroll).setNegativeButton("Fermer",null).create();addSettingsHeading(panel,"PERSONNALISATION");addSettingsCard(panel,"🎨","Apparence et thèmes","Couleurs et disposition",dialog,()->showAppearanceDialog());addSettingsCard(panel,"👤","Profil","Adulte / Enfant",dialog,()->showProfileDialog());addSettingsHeading(panel,"SOURCES & PROGRAMMES");addSettingsCard(panel,"＋","Ajouter une playlist","Charger une source M3U",dialog,()->runAdultSettingsAction(()->showM3uDialog()));addSettingsCard(panel,"▤","Gérer les playlists","Sources enregistrées",dialog,()->runAdultSettingsAction(()->showPlaylistManager()));addSettingsCard(panel,"◈","Connexion Xtream","Identifiants fournisseur",dialog,()->runAdultSettingsAction(()->showXtreamDialog()));addSettingsCard(panel,"▦","Guide TV","Programme XMLTV",dialog,()->runAdultSettingsAction(()->showEpgDialog()));addSettingsHeading(panel,"SÉCURITÉ");addSettingsCard(panel,"⌑","Code parental","Accès et profils",dialog,()->showPinDialog());addSettingsCard(panel,"🛡","Smart AdBlock","Protection Web",dialog,()->showSmartAdBlockDialog());addSettingsHeading(panel,"INTELLIGENCE");addSettingsCard(panel,"✦","MTv AutoPilot","Automatisation des sources",dialog,()->runAdultSettingsAction(()->showAutoPilotDialog()));addSettingsCard(panel,"⚙","MTv Smart Repair","Diagnostic et stabilité",dialog,()->runAdultSettingsAction(()->showSmartRepairDialog()));addSettingsHeading(panel,"DONNÉES");addSettingsCard(panel,"◷","Historique","Effacer reprises et historique",dialog,()->runAdultSettingsAction(()->showClearHistoryDialog()));dialog.show();}
     private String buildSmartRepairExport(){
         return "MTv Smart Repair • Rapport de diagnostic\n\n"
             +PlaybackDiagnostics.buildReport(this)+"\n\n"+PerformanceDiagnostics.buildReport(this)+"\n\n"+AutoPilotAdvisor.buildReport(this)
