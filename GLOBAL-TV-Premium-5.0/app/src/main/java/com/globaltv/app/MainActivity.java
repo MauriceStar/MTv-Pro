@@ -1847,17 +1847,45 @@ private boolean matchesAny(String value,String... terms){
         addHomeRail("REPRENDRE",getHomeHistoryEntries(8),0xFFD2B184);addHomeRail("SÉLECTION SIGNATURE",getHomeMostWatchedEntries(8),0xFFD2B184);ArrayList<MediaEntry> favs=getHomeFavoriteEntries(8);if(!favs.isEmpty())addHomeRail("VOS FAVORIS",favs,0xFFD2B184);addHomeWorldRegions(0xFFD2B184);
     }
     private void addProVisualShowcase(){
-        LinearLayout strip=row();strip.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams stripParams=new LinearLayout.LayoutParams(-1,dp(92));stripParams.bottomMargin=dp(12);list.addView(strip,stripParams);
-        String[][] visuals={{"📡","LIVE IMMERSIF"},{"🎞️","CINÉMA"},{"✦","DÉCOUVERTES"}};
-        int[] accents={0xFFD2B184,0xFFB88A55,0xFFE7C98E};
-        for(int i=0;i<visuals.length;i++){
-            LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(5),dp(5),dp(5),dp(4));
-            GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{i==1?0xFF302319:0xFF211A14,0xFF0B0907});
-            bg.setCornerRadius(dp(13));bg.setStroke(dp(1),0xFF6E5638);tile.setBackground(bg);
-            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-1,1f);if(i<2)tp.rightMargin=dp(8);strip.addView(tile,tp);
-            TextView art=text(visuals[i][0],27,accents[i],true);art.setGravity(Gravity.CENTER);tile.addView(art,new LinearLayout.LayoutParams(-1,dp(48)));
-            TextView caption=text(visuals[i][1],8,0xFFE6D8C4,true);caption.setGravity(Gravity.CENTER);caption.setLetterSpacing(.06f);tile.addView(caption,new LinearLayout.LayoutParams(-1,dp(20)));
+        LinearLayout section=column();
+        LinearLayout.LayoutParams sectionParams=new LinearLayout.LayoutParams(-1,-2);
+        sectionParams.bottomMargin=dp(14);list.addView(section,sectionParams);
+        TextView heading=text("L’UNIVERS MTv PRO",10,0xFFD2B184,true);
+        heading.setLetterSpacing(.18f);heading.setPadding(dp(3),dp(2),0,dp(9));section.addView(heading);
+        String[][] cards={{"◉","LIVE","Le direct, sans détour"},{"▰","CINÉMA","Films & grandes histoires"},{"✦","SÉLECTION","Vos découvertes du moment"}};
+        int[] accents={0xFFE0C18D,0xFFB88A55,0xFFE9D7B5};
+        for(int i=0;i<cards.length;i++){
+            final int index=i;
+            LinearLayout card=row();card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(14),dp(10),dp(12),dp(10));
+            GradientDrawable background=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{i==1?0xFF302319:0xFF252019,0xFF0A0908});
+            background.setCornerRadius(dp(17));background.setStroke(dp(1),0xFF705A3B);
+            card.setBackground(background);
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(104));
+            if(i>0)cp.topMargin=dp(8);section.addView(card,cp);
+            FrameLayout art=new FrameLayout(this);
+            GradientDrawable artBg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF493822,0xFF17120C});
+            artBg.setCornerRadius(dp(13));artBg.setStroke(dp(1),0xFF9A784A);art.setBackground(artBg);
+            LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(82),dp(80));
+            ap.rightMargin=dp(14);card.addView(art,ap);
+            TextView symbol=text(cards[i][0],38,accents[i],true);symbol.setGravity(Gravity.CENTER);
+            art.addView(symbol,new FrameLayout.LayoutParams(-1,-1));
+            LinearLayout copy=column();copy.setGravity(Gravity.CENTER_VERTICAL);
+            card.addView(copy,new LinearLayout.LayoutParams(0,-1,1f));
+            TextView title=text(cards[i][1],12,0xFFF3E8D5,true);title.setLetterSpacing(.12f);copy.addView(title);
+            TextView subtitle=text(cards[i][2],10,0xFFB7AA98,false);
+            LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=dp(5);copy.addView(subtitle,subp);
+            TextView arrow=text("›",25,accents[i],true);arrow.setGravity(Gravity.CENTER);
+            card.addView(arrow,new LinearLayout.LayoutParams(dp(24),-1));
+            card.setFocusable(true);card.setClickable(true);
+            card.setOnFocusChangeListener((v,focused)->{
+                GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{focused?0xFF3A2D1D:0xFF252019,0xFF0A0908});
+                d.setCornerRadius(dp(17));d.setStroke(dp(focused?2:1),focused?0xFFE3C58F:0xFF705A3B);v.setBackground(d);
+            });
+            card.setOnClickListener(v->navigateTo(index==0?"TV EN DIRECT":index==1?"FILMS":"DIVERTISSEMENT"));
         }
     }
     private void renderHistory(){
