@@ -507,7 +507,7 @@ private String[] progressiveSearchTokens=new String[0];
         addNavSectionLabel("CINÉMA & SÉRIES");addNav("▶   Films","FILMS");addNav("🎬   Cinéma","CINÉMA");addNav("▤   Séries","SÉRIES");addNav("💃   Novelas","NOVELAS");addNav("✦   Animés","ANIMÉS");
         addNavSectionLabel("CULTURE & SAVOIR");addNav("🎭   Divertissement","DIVERTISSEMENT");addNav("▤   Actualités","INFOS");addNav("🎥   Documentaire","DOCUMENTAIRE");addNav("📰   Magazine","MAGAZINE");addNav("🧒   Jeunesse","JEUNESSE");addNav("🎓   Éducation","ÉDUCATION");addNav("🔬   Scientifique","SCIENCE & TECHNOLOGIE");addNav("✝   Religion","RELIGION");
         addNavSectionLabel("MA BIBLIOTHÈQUE");addNav("♡   Mes favoris","FAVORIS");addNav("◷   Historique","HISTORIQUE");addNav("▦   Guide TV","GUIDE TV");
-        addNavSectionLabel("SERVICES");
+        addNavSectionLabel("SERVICES");addNav("🌐   MiTv","MITV");addNav("🌐   WiTv","WITV");addNav("🌐   FrSTv","FRSTV");
         View spacer=new View(this);sidebar.addView(spacer,new LinearLayout.LayoutParams(1,dp(12)));
         sourceLabel=text("SOURCE : M3U",10,CYAN,true);sourceLabel.setVisibility(View.GONE);sidebar.addView(sourceLabel,new LinearLayout.LayoutParams(-1,dp(28)));
                 addNavSectionLabel("CONFIGURATION");
@@ -570,7 +570,29 @@ private String[] progressiveSearchTokens=new String[0];
         catalogRecycler.setVisibility(View.GONE);
         catalogAdapter=new CatalogRecyclerAdapter(this,FOCUS_GOLD,
             entry->openContent(entry),
-            entry->{boolean added;if(favorites.contains(entry.url)){favorites.remove(entry.url);added=false;}else{favorites.add(entry.url);added=true;}prefs.edit().putStringSet(profileFavoritesKey(),new HashSet<>(favorites)).apply();return added;},
+            entry->{
+                boolean added;
+                boolean editingGroup="FAVORIS".equals(section)&&activeFilter!=null&&!"Tout".equals(activeFilter)&&favoriteGroups.containsKey(activeFilter);
+                if(editingGroup){
+                    LinkedHashSet<String> urls=new LinkedHashSet<>(favoriteGroups.get(activeFilter));
+                    if(urls.remove(entry.url)){
+                        added=false;
+                        boolean usedElsewhere=false;
+                        for(Set<String> values:favoriteGroups.values())if(values.contains(entry.url)){usedElsewhere=true;break;}
+                        if(!usedElsewhere)favorites.remove(entry.url);
+                    }else{
+                        urls.add(entry.url);favorites.add(entry.url);added=true;
+                    }
+                    favoriteGroups.put(activeFilter,urls);
+                }else if(favorites.contains(entry.url)){
+                    favorites.remove(entry.url);added=false;
+                    for(Set<String> values:favoriteGroups.values())values.remove(entry.url);
+                }else{
+                    favorites.add(entry.url);added=true;
+                }
+                persistProfileFavoriteData();
+                return added;
+            },
             entry->showAssignFavoriteGroup(entry),
             entry->{String detail=(entry.group==null?"":entry.group)+"  •  "+("live".equals(entry.type)||"m3u".equals(entry.type)?"En direct":"series".equals(entry.type)?"Série":"VOD");String now=findEpgProgram(epgNow,entry),next=findEpgProgram(epgNext,entry);if(!now.isEmpty())detail+="  •  En cours : "+now;if(!next.isEmpty())detail+="  •  Ensuite : "+next;return detail;});
         catalogAdapter.setFavoriteStateProvider(entry->favorites.contains(entry.url));
@@ -1785,10 +1807,10 @@ private boolean matchesAny(String value,String... terms){
         });
     }
     private void addHomeDateWeather(){
-        LinearLayout strip=row();strip.setGravity(Gravity.CENTER_VERTICAL);strip.setPadding(dp(16),dp(5),dp(16),dp(5));GradientDrawable stripBg=bg(0xFF1B1B1A,12);stripBg.setStroke(dp(1),0xFF6F573A);strip.setBackground(stripBg);
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,dp(52));params.bottomMargin=dp(11);list.addView(strip,params);
-        TextView date=text(new SimpleDateFormat("EEEE d MMMM  •  HH:mm",Locale.getDefault()).format(new Date()),12,0xFFF0E8DC,true);strip.addView(date,new LinearLayout.LayoutParams(0,-1,1f));
-        TextView weather=text(homeWeatherCachedText,13,0xFFD8B887,true);weather.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);weather.setMaxLines(1);weather.setSingleLine(true);strip.addView(weather,new LinearLayout.LayoutParams(-2,-1));
+        LinearLayout strip=row();strip.setGravity(Gravity.CENTER_VERTICAL);strip.setPadding(dp(16),dp(5),dp(16),dp(5));GradientDrawable stripBg=bg(PANEL,12);stripBg.setStroke(dp(1),ACCENT);strip.setBackground(stripBg);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,dp(appearanceSectionHeight(52)));params.bottomMargin=dp(11);list.addView(strip,params);
+        TextView date=text(new SimpleDateFormat("EEEE d MMMM  •  HH:mm",Locale.getDefault()).format(new Date()),12,Color.WHITE,true);strip.addView(date,new LinearLayout.LayoutParams(0,-1,1f));
+        TextView weather=text(homeWeatherCachedText,13,CYAN,true);weather.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);weather.setMaxLines(1);weather.setSingleLine(true);strip.addView(weather,new LinearLayout.LayoutParams(-2,-1));
         strip.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View view){clockTick(date);refreshHomeWeather(weather);}public void onViewDetachedFromWindow(View view){}});
         refreshHomeWeather(weather);
     }
@@ -1802,23 +1824,23 @@ private boolean matchesAny(String value,String... terms){
         showLinearCatalog();if(list==null)return;list.removeAllViews();homeRailFocusCards.clear();if(chipScroll!=null)chipScroll.setVisibility(View.GONE);if(search!=null){suppressSearchWatcher=true;try{search.setText("");search.setHint("⌕  Rechercher…");search.clearFocus();}finally{suppressSearchWatcher=false;}}
         addHomeDateWeather();
         float homeWidthDp=getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density;
-        boolean compactHero=homeWidthDp<720f;
-        LinearLayout hero=compactHero?column():row();hero.setGravity(Gravity.CENTER_VERTICAL);hero.setPadding(dp(20),dp(compactHero?13:15),dp(18),dp(compactHero?13:15));GradientDrawable hb=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF30271D,0xFF191817,0xFF090A0B});hb.setCornerRadius(dp(22));hb.setStroke(dp(1),0xFF9A7448);hero.setBackground(hb);
-        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(compactHero?190:158));hp.bottomMargin=dp(12);list.addView(hero,hp);
+        boolean compactHero=homeWidthDp<720f||"compact".equals(appearanceLayout())||"panorama".equals(appearanceLayout());
+        LinearLayout hero=compactHero?column():row();hero.setGravity(Gravity.CENTER_VERTICAL);hero.setPadding(dp(20),dp(compactHero?13:15),dp(18),dp(compactHero?13:15));GradientDrawable hb=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{PANEL,CARD,BG});hb.setCornerRadius(dp(22));hb.setStroke(dp(1),ACCENT);hero.setBackground(hb);
+        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(appearanceHeroHeight(compactHero?190:158)));hp.bottomMargin=dp(12);list.addView(hero,hp);
         LinearLayout identity=column();identity.setGravity(Gravity.CENTER_VERTICAL);if(compactHero)hero.addView(identity,new LinearLayout.LayoutParams(-1,0,1f));else hero.addView(identity,new LinearLayout.LayoutParams(0,-1,1f));
-        TextView brand=text("MTv PRO  /  LUXURY BLACK",10,0xFFD8B887,true);brand.setLetterSpacing(.18f);identity.addView(brand);
+        TextView brand=text("MTv PRO  /  LUXURY BLACK",10,CYAN,true);brand.setLetterSpacing(.18f);identity.addView(brand);
         TextView headline=text("Le divertissement, en grand.",17,Color.WHITE,true);headline.setIncludeFontPadding(false);headline.setMaxLines(2);headline.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams htp=new LinearLayout.LayoutParams(-1,dp(46));htp.topMargin=dp(6);identity.addView(headline,htp);
-        TextView sub=text("Une expérience à votre mesure.",10,0xFFC8C0B5,false);identity.addView(sub);
+        TextView sub=text("Une expérience à votre mesure.",10,MUTED,false);identity.addView(sub);
         LinearLayout controls=compactHero?row():column();controls.setGravity(Gravity.CENTER);if(compactHero){LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(58));cp.topMargin=dp(8);hero.addView(controls,cp);}else{LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(164),-1);cp.leftMargin=dp(12);hero.addView(controls,cp);}
-        TextView play=text("▶\nEXPLORER",12,0xFF17130F,true);play.setGravity(Gravity.CENTER);GradientDrawable pb=bg(0xFFD2B184,13);pb.setStroke(dp(1),0xFFF0D9B6);play.setBackground(pb);play.setFocusable(true);play.setClickable(true);play.setElevation(dp(3));LinearLayout.LayoutParams playParams=compactHero?new LinearLayout.LayoutParams(dp(154),dp(50)):new LinearLayout.LayoutParams(dp(150),dp(60));controls.addView(play,playParams);play.setOnClickListener(v->navigateTo("TV EN DIRECT"));
-        LinearLayout signalPanel=column();signalPanel.setGravity(Gravity.CENTER);if(compactHero){LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,-1,1f);sp.leftMargin=dp(12);controls.addView(signalPanel,sp);}else{LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(122),-1);sp.leftMargin=dp(10);hero.addView(signalPanel,sp);}addSignalMeter(signalPanel,0xFFD2B184);
+        TextView play=text("▶\nEXPLORER",12,BG,true);play.setGravity(Gravity.CENTER);GradientDrawable pb=bg(ACCENT,13);pb.setStroke(dp(1),FOCUS_GOLD);play.setBackground(pb);play.setFocusable(true);play.setClickable(true);play.setElevation(dp(3));LinearLayout.LayoutParams playParams=compactHero?new LinearLayout.LayoutParams(dp(154),dp(50)):new LinearLayout.LayoutParams(dp(150),dp(60));controls.addView(play,playParams);play.setOnClickListener(v->navigateTo("TV EN DIRECT"));
+        LinearLayout signalPanel=column();signalPanel.setGravity(Gravity.CENTER);if(compactHero){LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,-1,1f);sp.leftMargin=dp(12);controls.addView(signalPanel,sp);}else{LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(122),-1);sp.leftMargin=dp(10);hero.addView(signalPanel,sp);}addSignalMeter(signalPanel,ACCENT);
                 String[][] items={{"📡","DIRECT","TV EN DIRECT"},{"🎬","FILMS","FILMS"},{"▤","SÉRIES","SÉRIES"},{"⚽","SPORT","SPORTS"},{"📻","RADIO","RADIO"},{"♫","MUSIQUE","MUSIQUE"},{"♡","FAVORIS","FAVORIS"},{"▦","GUIDE TV","GUIDE TV"},{"🌍","CONTINENTS","CONTINENTS"},{"🎭","DÉCOUVERTE","DIVERTISSEMENT"},{"📚","DOCS","DOCUMENTAIRE"},{"🎥","CINÉMA","CINÉMA"}};
-        final int cols=Math.max(3,Math.min(4,appearanceGridColumns())),h=86,gap=8;LinearLayout grid=column();list.addView(grid,new LinearLayout.LayoutParams(-1,-2));LinearLayout line=null;View previous=null;ArrayList<View> tiles=new ArrayList<>();
+        final int cols=appearanceGridColumns(),h=appearanceTileHeight(86),gap=8;LinearLayout grid=column();list.addView(grid,new LinearLayout.LayoutParams(-1,-2));LinearLayout line=null;View previous=null;ArrayList<View> tiles=new ArrayList<>();
         for(int i=0;i<items.length;i++){if(i%cols==0){line=row();LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(h));if(i>0)rp.topMargin=dp(gap);grid.addView(line,rp);previous=null;}
-            final String target=items[i][2];LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(5),dp(5),dp(5),dp(4));int[] palettes={0xFF34291E,0xFF25282A,0xFF30261D,0xFF202326};GradientDrawable tb=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{palettes[i%palettes.length],0xFF111315});tb.setCornerRadius(dp(14));tb.setStroke(dp(1),0xFF554737);tile.setBackground(tb);tile.setFocusable(true);tile.setClickable(true);tile.setId(View.generateViewId());LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(h),1f);if(i%cols!=cols-1)tp.rightMargin=dp(gap);line.addView(tile,tp);
+            final String target=items[i][2];LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(5),dp(5),dp(5),dp(4));int[] palettes={CARD,PANEL,CARD,PANEL};GradientDrawable tb=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{palettes[i%palettes.length],BG});tb.setCornerRadius(dp(14));tb.setStroke(dp(1),ACCENT);tile.setBackground(tb);tile.setFocusable(true);tile.setClickable(true);tile.setId(View.generateViewId());LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(h),1f);if(i%cols!=cols-1)tp.rightMargin=dp(gap);line.addView(tile,tp);
             if(previous!=null){previous.setNextFocusRightId(tile.getId());tile.setNextFocusLeftId(previous.getId());}if(i>=cols){View above=tiles.get(i-cols);tile.setNextFocusUpId(above.getId());above.setNextFocusDownId(tile.getId());}
-            TextView glyph=text(items[i][0],29,0xFFD8B887,true);glyph.setGravity(Gravity.CENTER);tile.addView(glyph,new LinearLayout.LayoutParams(-1,dp(54)));TextView label=text(items[i][1],10,0xFFF1ECE4,true);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setEllipsize(android.text.TextUtils.TruncateAt.END);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(22)));
-            tile.setOnFocusChangeListener((v,focus)->{GradientDrawable d=bg(focus?0xFF463625:0xFF202326,14);d.setStroke(dp(focus?2:1),focus?0xFFD8B887:0xFF554737);v.setBackground(d);});tile.setOnClickListener(v->{if("FAVORIS".equals(target)&&favorites.isEmpty()){Toast.makeText(this,"Ajoute d’abord des chaînes à tes favoris.",Toast.LENGTH_SHORT).show();return;}navigateTo(target);});tiles.add(tile);homeRailFocusCards.add(tile);previous=tile;
+            TextView glyph=text(items[i][0],29,CYAN,true);glyph.setGravity(Gravity.CENTER);tile.addView(glyph,new LinearLayout.LayoutParams(-1,dp(54)));TextView label=text(items[i][1],10,0xFFF1ECE4,true);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setEllipsize(android.text.TextUtils.TruncateAt.END);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(22)));
+            tile.setOnFocusChangeListener((v,focus)->{GradientDrawable d=bg(focus?PANEL:CARD,14);d.setStroke(dp(focus?2:1),focus?FOCUS_GOLD:ACCENT);v.setBackground(d);});tile.setOnClickListener(v->{if("FAVORIS".equals(target)&&favorites.isEmpty()){Toast.makeText(this,"Ajoute d’abord des chaînes à tes favoris.",Toast.LENGTH_SHORT).show();return;}navigateTo(target);});tiles.add(tile);homeRailFocusCards.add(tile);previous=tile;
         }
         if(!tiles.isEmpty())play.setNextFocusDownId(tiles.get(0).getId());
         addHomeRail("REPRENDRE",getHomeHistoryEntries(8),0xFFD2B184);addHomeRail("SÉLECTION SIGNATURE",getHomeMostWatchedEntries(8),0xFFD2B184);ArrayList<MediaEntry> favs=getHomeFavoriteEntries(8);if(!favs.isEmpty())addHomeRail("VOS FAVORIS",favs,0xFFD2B184);addHomeWorldRegions(0xFFD2B184);
@@ -2764,6 +2786,17 @@ private boolean matchesAny(String value,String... terms){
     private String profileFavoritesKey(){return PROFILE_CHILD.equals(activeProfile)?"favorites_child":"favorites";}
     private String profileFavoriteGroupsKey(){return PROFILE_CHILD.equals(activeProfile)?"favorite_groups_child":"favorite_groups";}
     private String profileFavoriteGroupKey(String group){return (PROFILE_CHILD.equals(activeProfile)?"favorite_group_child_":"favorite_group_")+key(group);}
+    private void persistProfileFavoriteData(){
+        if(prefs==null)return;
+        SharedPreferences.Editor editor=prefs.edit();
+        editor.putStringSet(profileFavoritesKey(),new HashSet<>(favorites));
+        editor.putStringSet(profileFavoriteGroupsKey(),new HashSet<>(favoriteGroups.keySet()));
+        for(Map.Entry<String,Set<String>> group:favoriteGroups.entrySet()){
+            if(group.getKey()!=null&&group.getValue()!=null)
+                editor.putStringSet(profileFavoriteGroupKey(group.getKey()),new HashSet<>(group.getValue()));
+        }
+        editor.apply();
+    }
     private void loadProfileFavoriteData(){
         favorites.clear();favoriteGroups.clear();
         Set<String> savedFavorites=prefs.getStringSet(profileFavoritesKey(),new HashSet<>());
@@ -2914,8 +2947,8 @@ private boolean matchesAny(String value,String... terms){
         BG=p[0];PANEL=p[1];CARD=p[2];MUTED=p[3];ACCENT=p[4];CYAN=p[5];FOCUS_GOLD=p[6];FOCUS_RED=p[7];
     }
     private String appearanceLayout(){return prefs==null?"mosaic":prefs.getString("appearance_layout","mosaic");}
-    private int appearanceHeroHeight(int normal){switch(appearanceLayout()){case "command":return 72;case "compact":return 62;case "cinema":return 122;case "horizon":return 76;case "split":return 88;case "gallery":return 96;case "focus":return 138;case "panorama":return 68;case "cards":return 74;default:return normal;}}
-    private int appearanceTileHeight(int normal){switch(appearanceLayout()){case "command":return 66;case "compact":return 58;case "cinema":return 104;case "horizon":return 72;case "split":return 88;case "gallery":return 94;case "focus":return 116;case "panorama":return 64;case "cards":return 70;default:return normal;}}
+    private int appearanceHeroHeight(int normal){switch(appearanceLayout()){case "command":return 136;case "compact":return 122;case "cinema":return 210;case "horizon":return 142;case "split":return 166;case "gallery":return 178;case "focus":return 232;case "panorama":return 116;case "cards":return 154;default:return normal;}}
+    private int appearanceTileHeight(int normal){switch(appearanceLayout()){case "command":return 76;case "compact":return 68;case "cinema":return 124;case "horizon":return 82;case "split":return 100;case "gallery":return 112;case "focus":return 136;case "panorama":return 66;case "cards":return 92;default:return normal;}}
     private int appearanceSectionHeight(int normal){return "compact".equals(appearanceLayout())?Math.max(58,normal-12):normal;}
     private void showAppearanceDialog(){
         String[] actions={"Couleurs et ambiance","Disposition de l’accueil","Réinitialiser l’apparence"};
@@ -3146,7 +3179,7 @@ private boolean matchesAny(String value,String... terms){
             prefs.edit().putLong(positionKey,position).putLong("duration_"+key(entry.url),duration).apply();
         }catch(Exception e){android.util.Log.w("MTv-Player","Unable to save playback position",e);}
     }
-    private void showCreateFavoriteGroup(){EditText name=field("Nom de la liste");new AlertDialog.Builder(this).setTitle("Créer une liste de favoris").setView(name).setNegativeButton("Annuler",null).setPositiveButton("Créer",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty())return;if(favoriteGroups.containsKey(n)){Toast.makeText(this,"Cette liste existe déjà",Toast.LENGTH_SHORT).show();return;}favoriteGroups.put(n,new LinkedHashSet<>());prefs.edit().putStringSet(profileFavoriteGroupsKey(),new HashSet<>(favoriteGroups.keySet())).apply();activeFilter=n;updateChips();renderList();}).show();}
+    private void showCreateFavoriteGroup(){EditText name=field("Nom de la liste");new AlertDialog.Builder(this).setTitle("Créer une liste de favoris").setView(name).setNegativeButton("Annuler",null).setPositiveButton("Créer",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty())return;if(favoriteGroups.containsKey(n)){Toast.makeText(this,"Cette liste existe déjà",Toast.LENGTH_SHORT).show();return;}favoriteGroups.put(n,new LinkedHashSet<>());persistProfileFavoriteData();activeFilter=n;updateChips();renderList();}).show();}
     private void showAssignFavoriteGroup(MediaEntry entry){
         if(entry==null||entry.url==null||entry.url.isEmpty())return;
         // Fusionne la mémoire active et les noms persistés pour ne pas masquer les listes créées.
@@ -3174,11 +3207,9 @@ private boolean matchesAny(String value,String... terms){
                 boolean groupAdded=urls.add(entry.url);
                 favoriteGroups.put(groupName,urls);
                 favorites.add(entry.url);
-                prefs.edit()
-                    .putStringSet(profileFavoriteGroupKey(groupName),new HashSet<>(urls))
-                    .putStringSet(profileFavoriteGroupsKey(),new HashSet<>(availableGroups))
-                    .putStringSet(profileFavoritesKey(),new HashSet<>(favorites))
-                    .apply();
+                for(String available:availableGroups)if(!favoriteGroups.containsKey(available))favoriteGroups.put(available,new LinkedHashSet<>());
+                favoriteGroups.put(groupName,urls);
+                persistProfileFavoriteData();
                 if(section.equals("FAVORIS")){
                     activeFilter=groupName;
                     updateChips();
