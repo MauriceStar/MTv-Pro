@@ -2947,8 +2947,8 @@ private boolean matchesAny(String value,String... terms){
         BG=p[0];PANEL=p[1];CARD=p[2];MUTED=p[3];ACCENT=p[4];CYAN=p[5];FOCUS_GOLD=p[6];FOCUS_RED=p[7];
     }
     private String appearanceLayout(){return prefs==null?"mosaic":prefs.getString("appearance_layout","mosaic");}
-    private int appearanceHeroHeight(int normal){switch(appearanceLayout()){case "command":return 136;case "compact":return 122;case "cinema":return 210;case "horizon":return 142;case "split":return 166;case "gallery":return 178;case "focus":return 232;case "panorama":return 116;case "cards":return 154;default:return normal;}}
-    private int appearanceTileHeight(int normal){switch(appearanceLayout()){case "command":return 76;case "compact":return 68;case "cinema":return 124;case "horizon":return 82;case "split":return 100;case "gallery":return 112;case "focus":return 136;case "panorama":return 66;case "cards":return 92;default:return normal;}}
+    private int appearanceHeroHeight(int normal){switch(appearanceLayout()){case "command":return 136;case "compact":return 190;case "cinema":return 210;case "horizon":return 142;case "split":return 166;case "gallery":return 178;case "focus":return 232;case "panorama":return 180;case "cards":return 154;default:return normal;}}
+    private int appearanceTileHeight(int normal){switch(appearanceLayout()){case "command":return 84;case "compact":return 82;case "cinema":return 124;case "horizon":return 86;case "split":return 100;case "gallery":return 112;case "focus":return 136;case "panorama":return 78;case "cards":return 92;default:return normal;}}
     private int appearanceSectionHeight(int normal){return "compact".equals(appearanceLayout())?Math.max(58,normal-12):normal;}
     private void showAppearanceDialog(){
         String[] actions={"Couleurs et ambiance","Disposition de l’accueil","Réinitialiser l’apparence"};
