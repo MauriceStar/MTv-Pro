@@ -241,7 +241,7 @@ private String[] progressiveSearchTokens=new String[0];
     private Runnable splashTimeoutRunnable;
     private static final int MAX_CATALOG_ITEMS=30000;
     private static final int M3U_INITIAL_CATALOG_ITEMS=27000;
-    private static final int MAX_PROGRESSIVE_CATEGORY_BATCH=40;
+    private static final int MAX_PROGRESSIVE_CATEGORY_BATCH=24;
     private volatile boolean progressiveCategoryScanInFlight=false;
     private volatile String pendingProgressiveCategorySection="";
     private volatile int progressiveCategoryScanGeneration=0;
@@ -1126,7 +1126,7 @@ private void requestProgressiveM3uSearch(String query,String[] tokens,int databa
             try{
                 for(String address:orderedSources){
                     if(player!=null&&player.isPlaying())break;
-                    if(destroyed||scanGeneration!=progressiveCategoryScanGeneration||SystemClock.elapsedRealtime()-scanStartedAt>12000L||found.size()>=Math.min(MAX_PROGRESSIVE_CATEGORY_BATCH,remainingCapacity)||totalChars>=4L*1024L*1024L)break;
+                    if(destroyed||scanGeneration!=progressiveCategoryScanGeneration||SystemClock.elapsedRealtime()-scanStartedAt>4500L||found.size()>=Math.min(MAX_PROGRESSIVE_CATEGORY_BATCH,remainingCapacity)||totalChars>=1536L*1024L)break;
                     HttpURLConnection connection=null;String cursorKey=progressiveCategoryCursorKey(address,targetSection);
                     long initialCursor=prefs.getLong("m3u_initial_cursor_"+key(address),0L);
                     long initialByteCursor=prefs.getLong("m3u_initial_byte_cursor_"+key(address),0L);
@@ -1135,7 +1135,7 @@ private void requestProgressiveM3uSearch(String query,String[] tokens,int databa
                     long safeCursorLines=cursorLines,safeCursorBytes=cursorBytes;boolean reachedEnd=false;int foundBeforeSource=found.size();
                     try{
                         long requestedCursorBytes=cursorBytes;
-                        connection=open(address);connection.setConnectTimeout(6000);connection.setReadTimeout(2000);
+                        connection=open(address);connection.setConnectTimeout(3500);connection.setReadTimeout(1400);
                         if(cursorBytes>0L)connection.setRequestProperty("Range","bytes="+cursorBytes+"-");
                         int code=connection.getResponseCode();
                         if(code==416){if(cursorBytes>initialByteCursor||cursorLines>initialCursor){prefs.edit().putLong(cursorKey,initialCursor).putLong(byteCursorKey,initialByteCursor).remove(progressiveCategoryVersionKey(address,targetSection)).apply();}else if(cursorBytes>0L||cursorLines>0L){prefs.edit().putLong(cursorKey,0L).putLong(byteCursorKey,0L).remove(progressiveCategoryVersionKey(address,targetSection)).apply();}else{prefs.edit().putLong(cursorKey,-1L).putLong(byteCursorKey,-1L).apply();}continue;}
@@ -1153,21 +1153,21 @@ private void requestProgressiveM3uSearch(String query,String[] tokens,int databa
                         try(CountingPlaylistInputStream reader=new CountingPlaylistInputStream(input)){
                             long baseByteOffset=rangeAccepted?cursorBytes:0L;
                             if(!rangeAccepted&&cursorBytes>0L){
-                                while(reader.bytesRead<cursorBytes&&SystemClock.elapsedRealtime()-scanStartedAt<=12000L){long skipped=reader.skip(cursorBytes-reader.bytesRead);if(skipped<=0L){if(reader.read()==-1){reachedEnd=true;break;}}}
+                                while(reader.bytesRead<cursorBytes&&SystemClock.elapsedRealtime()-scanStartedAt<=4500L){long skipped=reader.skip(cursorBytes-reader.bytesRead);if(skipped<=0L){if(reader.read()==-1){reachedEnd=true;break;}}}
                                 if(reader.bytesRead<cursorBytes&&!reachedEnd)continue;
                                 if(reachedEnd){prefs.edit().putLong(cursorKey,-1L).putLong(byteCursorKey,-1L).apply();continue;}
                             }else if(!rangeAccepted&&cursorLines>0L){
                                 long skippedLines=0L;
-                                while(skippedLines<cursorLines&&SystemClock.elapsedRealtime()-scanStartedAt<=12000L){String skipped=readBoundedPlaylistLine(reader);if(skipped==null){reachedEnd=true;break;}skippedLines++;}
+                                while(skippedLines<cursorLines&&SystemClock.elapsedRealtime()-scanStartedAt<=4500L){String skipped=readBoundedPlaylistLine(reader);if(skipped==null){reachedEnd=true;break;}skippedLines++;}
                                 if(skippedLines<cursorLines&&!reachedEnd)continue;
                                 if(reachedEnd){prefs.edit().putLong(cursorKey,-1L).putLong(byteCursorKey,-1L).apply();continue;}
                             }
                             long lineNumber=cursorLines;
                             String line,name=null,group="Autres",logo="",tvgId="",tvgLanguage="";long sourceChars=0L;
-                            while(!reachedEnd&&scanGeneration==progressiveCategoryScanGeneration&&(player==null||!player.isPlaying())&&SystemClock.elapsedRealtime()-scanStartedAt<=12000L&&found.size()-foundBeforeSource<20&&found.size()<Math.min(MAX_PROGRESSIVE_CATEGORY_BATCH,remainingCapacity)){
+                            while(!reachedEnd&&scanGeneration==progressiveCategoryScanGeneration&&(player==null||!player.isPlaying())&&SystemClock.elapsedRealtime()-scanStartedAt<=4500L&&found.size()-foundBeforeSource<20&&found.size()<Math.min(MAX_PROGRESSIVE_CATEGORY_BATCH,remainingCapacity)){
                                 if(destroyed)break;line=readBoundedPlaylistLine(reader);if(line==null){reachedEnd=true;break;}
                                 lineNumber++;long lineSize=line.length()+1L;sourceChars+=lineSize;totalChars+=lineSize;
-                                if(sourceChars>1L*1024L*1024L||totalChars>4L*1024L*1024L)break;
+                                if(sourceChars>512L*1024L||totalChars>1536L*1024L)break;
                                 line=line.trim();if(line.startsWith("\uFEFF"))line=line.substring(1);
                                 if(line.startsWith("#EXTINF:")){
                                     name=line.substring(line.lastIndexOf(',')+1).trim();group="Autres";logo="";tvgId="";tvgLanguage="";
@@ -1842,8 +1842,23 @@ private boolean matchesAny(String value,String... terms){
             TextView glyph=text(items[i][0],29,CYAN,true);glyph.setGravity(Gravity.CENTER);tile.addView(glyph,new LinearLayout.LayoutParams(-1,dp(54)));TextView label=text(items[i][1],10,0xFFF1ECE4,true);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setEllipsize(android.text.TextUtils.TruncateAt.END);tile.addView(label,new LinearLayout.LayoutParams(-1,dp(22)));
             tile.setOnFocusChangeListener((v,focus)->{GradientDrawable d=bg(focus?PANEL:CARD,14);d.setStroke(dp(focus?2:1),focus?FOCUS_GOLD:ACCENT);v.setBackground(d);});tile.setOnClickListener(v->{if("FAVORIS".equals(target)&&favorites.isEmpty()){Toast.makeText(this,"Ajoute d’abord des chaînes à tes favoris.",Toast.LENGTH_SHORT).show();return;}navigateTo(target);});tiles.add(tile);homeRailFocusCards.add(tile);previous=tile;
         }
+        addProVisualShowcase();
         if(!tiles.isEmpty())play.setNextFocusDownId(tiles.get(0).getId());
         addHomeRail("REPRENDRE",getHomeHistoryEntries(8),0xFFD2B184);addHomeRail("SÉLECTION SIGNATURE",getHomeMostWatchedEntries(8),0xFFD2B184);ArrayList<MediaEntry> favs=getHomeFavoriteEntries(8);if(!favs.isEmpty())addHomeRail("VOS FAVORIS",favs,0xFFD2B184);addHomeWorldRegions(0xFFD2B184);
+    }
+    private void addProVisualShowcase(){
+        LinearLayout strip=row();strip.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams stripParams=new LinearLayout.LayoutParams(-1,dp(92));stripParams.bottomMargin=dp(12);list.addView(strip,stripParams);
+        String[][] visuals={{"📡","LIVE IMMERSIF"},{"🎞️","CINÉMA"},{"✦","DÉCOUVERTES"}};
+        int[] accents={0xFFD2B184,0xFFB88A55,0xFFE7C98E};
+        for(int i=0;i<visuals.length;i++){
+            LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(5),dp(5),dp(5),dp(4));
+            GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{i==1?0xFF302319:0xFF211A14,0xFF0B0907});
+            bg.setCornerRadius(dp(13));bg.setStroke(dp(1),0xFF6E5638);tile.setBackground(bg);
+            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-1,1f);if(i<2)tp.rightMargin=dp(8);strip.addView(tile,tp);
+            TextView art=text(visuals[i][0],27,accents[i],true);art.setGravity(Gravity.CENTER);tile.addView(art,new LinearLayout.LayoutParams(-1,dp(48)));
+            TextView caption=text(visuals[i][1],8,0xFFE6D8C4,true);caption.setGravity(Gravity.CENTER);caption.setLetterSpacing(.06f);tile.addView(caption,new LinearLayout.LayoutParams(-1,dp(20)));
+        }
     }
     private void renderHistory(){
         showLinearCatalog();try{renderHistoryContent();}catch(Exception historyError){
